@@ -1,4 +1,4 @@
-package net.gionn.runnercompanion
+package net.gionn.runnercues
 
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification

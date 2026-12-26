@@ -1,4 +1,4 @@
-package net.gionn.runnercompanion
+package net.gionn.runnercues
 
 import android.Manifest
 import android.app.Notification
@@ -56,7 +56,7 @@ class RunService : Service() {
         super.onCreate()
         settings = Settings(this)
         wakeLock = getSystemService(PowerManager::class.java)
-            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "runnercompanion:run")
+            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "runnercues:run")
         getSystemService(NotificationManager::class.java).createNotificationChannel(
             NotificationChannel(CHANNEL_ID, getString(R.string.channel_name), NotificationManager.IMPORTANCE_LOW),
         )
@@ -207,8 +207,8 @@ class RunService : Service() {
             Intent(context, RunService::class.java).setAction(action)
                 .putExtra(EXTRA_FEATURES, features.map { it.name }.toTypedArray())
 
-        private const val ACTION_START = "net.gionn.runnercompanion.START"
-        private const val ACTION_STOP = "net.gionn.runnercompanion.STOP"
+        private const val ACTION_START = "net.gionn.runnercues.START"
+        private const val ACTION_STOP = "net.gionn.runnercues.STOP"
         private const val EXTRA_FEATURES = "features"
         private const val EXTRA_BY_WORKOUT = "byWorkout"
         private const val CHANNEL_ID = "metronome"

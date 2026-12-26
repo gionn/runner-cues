@@ -1,4 +1,4 @@
-package net.gionn.runnercompanion
+package net.gionn.runnercues
 
 /** Records the sample index of each sound that follows a stretch of silence. */
 class OnsetDetector {

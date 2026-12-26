@@ -1,6 +1,6 @@
-# Runner Metronome
+# Runner Cues
 
-An Android running companion with two independent tools. Use either one alone or both together, including with the screen locked.
+An Android app with two independent tools for running. Use either one alone or both together, including with the screen locked.
 
 - Metronome: clicks from 120 to 150 BPM in steps of 5, played over music or podcasts. It stops if headphones disconnect.
 - Heart rate: spoken warnings when you go over a maximum, or under an optional minimum.
@@ -26,6 +26,13 @@ Each tool has its own "Start with Mi Fitness workouts" switch: on the Metronome 
 
 Other fitness apps can be added to `SIGNALS` in `WorkoutListener.kt` by package name and notification channel.
 
+## Privacy
+
+The app has no internet permission, so it cannot send data anywhere. It has no ads or analytics.
+
+- Bluetooth scanning is used only to find your band and read its heart rate. The app stores the address of the band you pick, and does not record heart rates.
+- Notification access is optional and used only to detect Mi Fitness workouts. The app does not store notifications.
+
 ## Build
 
 You need JDK 21 and the Android SDK with platform 37.0. Set `JAVA_HOME` to the JDK and `ANDROID_HOME` to the SDK, then run:
@@ -43,3 +50,21 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
 You can also copy the APK to the phone and open it there.
+
+## Release
+
+Pushing a version tag builds the APK, signs it and publishes a GitHub release with the APK and its SHA-256 checksum. Published files and tags cannot be changed, so a mistake needs a new version.
+
+1. Raise `versionCode` and `versionName` in `app/build.gradle.kts`.
+2. Optionally describe the release in `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`. The commit list is added for you.
+3. Commit, then tag with the same version and push: `git tag v1.1 && git push origin master v1.1`.
+
+The repository needs immutable releases enabled, and the secrets `KEYSTORE_BASE64` (the signing keystore, base64 encoded) and `KEYSTORE_PASSWORD`. Keep a backup of the keystore: without it, new versions cannot update an installed app.
+
+## License
+
+Copyright (C) 2026 Giovanni Toraldo
+
+This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version. See [LICENSE](LICENSE).
+
+This project is not affiliated with Xiaomi. Mi Fitness and Xiaomi Smart Band are names of Xiaomi products.

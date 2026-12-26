@@ -1,4 +1,4 @@
-package net.gionn.runnercompanion
+package net.gionn.runnercues
 
 object Bpm {
     const val MIN = 120

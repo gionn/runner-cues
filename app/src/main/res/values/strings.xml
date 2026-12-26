@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Runner Metronome</string>
+    <string name="app_name">Runner Cues</string>
     <string name="bpm_unit">BPM</string>
     <string name="bpm_decrease">Decrease BPM</string>
     <string name="bpm_increase">Increase BPM</string>
@@ -14,7 +14,7 @@
     <string name="stop_metronome">Stop metronome</string>
     <string name="stop_heart_rate">Stop heart rate</string>
     <string name="autostart">Start with Mi Fitness workouts</string>
-    <string name="listener_name">Runner Metronome autostart</string>
+    <string name="listener_name">Runner Cues autostart</string>
     <string name="tab_metronome">Metronome</string>
     <string name="tab_heart_rate">Heart rate</string>
     <string name="settings">Settings</string>

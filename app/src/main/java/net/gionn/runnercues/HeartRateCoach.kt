@@ -1,4 +1,4 @@
-package net.gionn.runnercompanion
+package net.gionn.runnercues
 
 enum class Cue { SLOW_DOWN, SPEED_UP, OK, LOST }
 

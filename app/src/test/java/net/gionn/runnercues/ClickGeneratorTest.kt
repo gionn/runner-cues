@@ -1,4 +1,4 @@
-package net.gionn.runnercompanion
+package net.gionn.runnercues
 
 import kotlin.math.abs
 import org.junit.Assert.assertArrayEquals

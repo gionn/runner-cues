@@ -1,9 +1,9 @@
-package net.gionn.runnercompanion
+package net.gionn.runnercues
 
-import net.gionn.runnercompanion.Cue.LOST
-import net.gionn.runnercompanion.Cue.OK
-import net.gionn.runnercompanion.Cue.SLOW_DOWN
-import net.gionn.runnercompanion.Cue.SPEED_UP
+import net.gionn.runnercues.Cue.LOST
+import net.gionn.runnercues.Cue.OK
+import net.gionn.runnercues.Cue.SLOW_DOWN
+import net.gionn.runnercues.Cue.SPEED_UP
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

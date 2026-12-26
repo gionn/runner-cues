@@ -1,0 +1,19 @@
+Two independent tools for running. Use either one alone or both together, including with the screen locked.
+
+<b>Metronome</b>
+
+Clicks from 120 to 150 BPM in steps of 5, played over your music or podcasts. It stops if your headphones disconnect.
+
+<b>Heart rate</b>
+
+Spoken warnings when you go over a maximum heart rate, or under an optional minimum. This needs Android 12 or newer and a Xiaomi Smart Band 7 with heart rate sharing turned on in the Mi Fitness app. The metronome works without a band.
+
+<b>Start with your workout</b>
+
+Each tool can start and stop with Mi Fitness workouts. This is optional and needs notification access.
+
+<b>Privacy</b>
+
+The app has no internet permission, ads or analytics.
+
+Wrist readings can lag or be wrong. This is a pacing aid, not a medical device.

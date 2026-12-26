@@ -13,5 +13,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "runner-companion"
+rootProject.name = "runner-cues"
 include(":app")

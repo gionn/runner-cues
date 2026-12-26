@@ -1,4 +1,4 @@
-package net.gionn.runnercompanion
+package net.gionn.runnercues
 
 import org.junit.Assert.assertEquals
 import org.junit.Test

@@ -5,3 +5,6 @@ local.properties
 .idea/
 *.iml
 .claude/worktrees/
+*.jks
+*.keystore
+keystore.properties

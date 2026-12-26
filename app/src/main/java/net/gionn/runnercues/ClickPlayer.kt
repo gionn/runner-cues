@@ -1,4 +1,4 @@
-package net.gionn.runnercompanion
+package net.gionn.runnercues
 
 import android.media.AudioAttributes
 import android.media.AudioFormat

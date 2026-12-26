@@ -4,11 +4,11 @@ plugins {
 }
 
 android {
-    namespace = "net.gionn.runnercompanion"
+    namespace = "net.gionn.runnercues"
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "net.gionn.runnercompanion"
+        applicationId = "net.gionn.runnercues"
         minSdk = 26
         targetSdk = 37
         versionCode = 1
@@ -18,6 +18,12 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    // Google encrypts this block, so F-Droid's scanner rejects APKs that contain it.
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
     }
 
     buildFeatures {
