@@ -1,0 +1,228 @@
+package net.gionn.runnercompanion
+
+import android.Manifest
+import android.app.Application
+import android.bluetooth.BluetoothManager
+import android.bluetooth.le.ScanCallback
+import android.bluetooth.le.ScanRecord
+import android.bluetooth.le.ScanResult
+import android.bluetooth.le.ScanSettings
+import android.content.Intent
+import android.media.AudioManager
+import android.speech.tts.TextToSpeech
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import java.time.Duration
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.shadows.ShadowTextToSpeech
+import org.robolectric.util.ReflectionHelpers
+import org.robolectric.util.ReflectionHelpers.ClassParameter
+
+@RunWith(AndroidJUnit4::class)
+class HeartRateAppTest {
+    @get:Rule
+    val compose = createEmptyComposeRule()
+
+    private val app = ApplicationProvider.getApplicationContext<Application>()
+    private val adapter = app.getSystemService(BluetoothManager::class.java).adapter
+    private val run = RunServiceDriver()
+
+    @Before
+    fun setUp() {
+        shadowOf(app).grantPermissions(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.POST_NOTIFICATIONS)
+        shadowOf(adapter).setEnabled(true)
+        ShadowTextToSpeech.reset()
+    }
+
+    @After
+    fun tearDown() {
+        run.destroy()
+    }
+
+    @Test
+    fun `running over the limit is spoken from the band's broadcast`() {
+        startMonitoring()
+        broadcast(seconds = 15, heartRate = 171)
+        assertEquals(171, RunService.heartRate)
+        assertEquals(listOf("Slow down"), spoken())
+        broadcast(seconds = 15, heartRate = 140)
+        assertEquals(listOf("Slow down", "OK"), spoken())
+    }
+
+    @Test
+    fun `a broadcast without a usable reading counts as lost`() {
+        startMonitoring()
+        broadcast(seconds = 5, heartRate = 140)
+        broadcast(seconds = 35, heartRate = 0)
+        broadcast(seconds = 30, heartRate = 255)
+        assertEquals(null, RunService.heartRate)
+        assertEquals(listOf("Heart rate lost", "Heart rate lost"), spoken())
+    }
+
+    @Test
+    fun `another runner's band is ignored`() {
+        startMonitoring()
+        repeat(20) {
+            advertise(140, BAND)
+            broadcast(seconds = 1, heartRate = 190, address = OTHER_BAND)
+        }
+        assertEquals(140, RunService.heartRate)
+        assertEquals(emptyList<String>(), spoken())
+    }
+
+    @Test
+    fun `scanning ends with monitoring`() {
+        startMonitoring()
+        assertEquals(1, callbacks().size)
+        run.destroy()
+        assertTrue(callbacks().isEmpty())
+        assertEquals(null, RunService.heartRate)
+    }
+
+    @Test
+    fun `the metronome alone does not scan for the band`() {
+        startMonitoring(Feature.METRONOME)
+        idle(seconds = 40)
+        assertTrue(callbacks().isEmpty())
+        assertEquals(setOf(Feature.METRONOME), RunService.active)
+    }
+
+    @Test
+    fun `the band is picked from nearby broadcasts and the limit is adjustable`() {
+        ActivityScenario.launch(MainActivity::class.java).use {
+            compose.onNodeWithText("Heart rate").performClick()
+            compose.onNodeWithText("Set up heart rate").performScrollTo().performClick()
+            compose.waitForIdle()
+            advertise(81, BAND)
+            advertise(120, OTHER_BAND)
+            compose.onNodeWithText("Band 4455").assertIsDisplayed()
+            compose.onNodeWithText("81").assertIsDisplayed()
+            compose.onNodeWithText("Band 4455").performClick()
+            compose.waitForIdle()
+            assertEquals(BAND, Settings(app).bandAddress)
+            assertTrue(callbacks().isEmpty())
+
+            compose.onNodeWithText("Limit 160").performScrollTo().assertIsDisplayed()
+            compose.onNodeWithContentDescription("Decrease heart rate limit").performScrollTo().performClick()
+            compose.onNodeWithText("Limit 155").assertIsDisplayed()
+            assertEquals(155, Settings(app).heartRateLimit)
+        }
+    }
+
+    @Test
+    fun `each tab shows its own controls`() {
+        ActivityScenario.launch(MainActivity::class.java).use {
+            compose.onNodeWithText("Metronome").assertIsSelected()
+            compose.onNodeWithText("BPM").assertIsDisplayed()
+            compose.onNodeWithText("Start").assertIsDisplayed()
+            compose.onNodeWithText("Limit 160").assertDoesNotExist()
+
+            compose.onNodeWithText("Heart rate").performClick()
+            compose.onNodeWithText("Heart rate").assertIsSelected()
+            compose.onNodeWithText("Limit 160").assertIsDisplayed()
+            compose.onNodeWithText("BPM").assertDoesNotExist()
+            compose.onNodeWithText("Click volume").assertDoesNotExist()
+            compose.onNodeWithText("Start").assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun `monitoring alone plays no clicks and survives a headphone disconnect`() {
+        startMonitoring()
+        assertEquals(setOf(Feature.HEART_RATE), RunService.active)
+        assertTrue(Thread.getAllStackTraces().keys.none { it.name == "metronome" })
+        app.sendBroadcast(Intent(AudioManager.ACTION_AUDIO_BECOMING_NOISY))
+        broadcast(seconds = 1, heartRate = 120)
+        assertEquals(120, RunService.heartRate)
+    }
+
+    @Test
+    fun `stopping one feature leaves the other running`() {
+        startMonitoring(Feature.METRONOME, Feature.HEART_RATE)
+        RunService.stop(app, setOf(Feature.METRONOME))
+        deliver()
+        assertEquals(setOf(Feature.HEART_RATE), RunService.active)
+        assertEquals(1, callbacks().size)
+
+        RunService.start(app, setOf(Feature.METRONOME))
+        deliver()
+        RunService.stop(app, setOf(Feature.HEART_RATE))
+        deliver()
+        assertEquals(setOf(Feature.METRONOME), RunService.active)
+        assertTrue(callbacks().isEmpty())
+    }
+
+    @Test
+    fun `starting without a band asks for one and then starts monitoring only`() {
+        ActivityScenario.launch(MainActivity::class.java).use {
+            compose.onNodeWithText("Heart rate").performClick()
+            compose.onNodeWithText("Start").performClick()
+            compose.waitForIdle()
+            advertise(81, BAND)
+            compose.onNodeWithText("Band 4455").performClick()
+            compose.waitForIdle()
+            deliver()
+            assertEquals(setOf(Feature.HEART_RATE), RunService.active)
+            compose.onNodeWithText("Stop").assertIsDisplayed()
+            compose.onNodeWithText("Metronome").performClick()
+            compose.onNodeWithText("Start").assertIsDisplayed()
+        }
+    }
+
+    private fun deliver() {
+        run.deliver()
+        compose.waitForIdle()
+    }
+
+    private fun startMonitoring(vararg features: Feature = arrayOf(Feature.HEART_RATE)) {
+        Settings(app).bandAddress = BAND
+        RunService.start(app, features.toSet())
+        deliver()
+        ShadowTextToSpeech.getLastTextToSpeechInstance()?.let {
+            shadowOf(it).onInitListener.onInit(TextToSpeech.SUCCESS)
+        }
+    }
+
+    private fun broadcast(seconds: Int, heartRate: Int, address: String = BAND) = repeat(seconds) {
+        advertise(heartRate, address)
+        idle(seconds = 1)
+    }
+
+    private fun idle(seconds: Long) = shadowOf(app.mainLooper).idleFor(Duration.ofSeconds(seconds))
+
+    private fun callbacks(): Set<ScanCallback> = shadowOf(adapter.bluetoothLeScanner).scanCallbacks
+
+    /** Replays a broadcast captured from a Xiaomi Smart Band 7. */
+    private fun advertise(heartRate: Int, address: String) {
+        val payload = "1bff5701020201%02xffffffffffffffffffffffffff02001122334455".format(heartRate)
+        val record = ReflectionHelpers.callStaticMethod<ScanRecord>(
+            ScanRecord::class.java, "parseFromBytes",
+            ClassParameter.from(ByteArray::class.java, payload.hexToByteArray()),
+        )
+        val result = ScanResult(adapter.getRemoteDevice(address), 0, 1, 0, 255, 127, -60, 0, record, 0L)
+        callbacks().toList().forEach { it.onScanResult(ScanSettings.CALLBACK_TYPE_ALL_MATCHES, result) }
+    }
+
+    private fun spoken(): List<String> =
+        shadowOf(ShadowTextToSpeech.getLastTextToSpeechInstance()).spokenTextList
+
+    private companion object {
+        const val BAND = "00:11:22:33:44:55"
+        const val OTHER_BAND = "00:11:22:33:44:66"
+    }
+}

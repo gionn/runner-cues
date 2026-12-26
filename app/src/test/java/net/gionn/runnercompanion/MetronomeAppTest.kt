@@ -4,7 +4,6 @@ import android.Manifest
 import android.app.Application
 import android.app.Notification
 import android.app.NotificationManager
-import android.app.Service
 import android.content.Intent
 import android.media.AudioFormat
 import android.media.AudioManager
@@ -33,9 +32,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
-import org.robolectric.android.controller.ServiceController
 import org.robolectric.shadows.ShadowAudioTrack
 import org.robolectric.shadows.ShadowPowerManager
 
@@ -46,7 +43,7 @@ class MetronomeAppTest {
 
     private val app = ApplicationProvider.getApplicationContext<Application>()
     private val notifications = app.getSystemService(NotificationManager::class.java)
-    private var service: ServiceController<MetronomeService>? = null
+    private val run = RunServiceDriver()
     private lateinit var activity: ActivityScenario<MainActivity>
 
     @Before
@@ -56,7 +53,7 @@ class MetronomeAppTest {
 
     @After
     fun tearDown() {
-        if (MetronomeService.running) service?.destroy()
+        run.destroy()
         if (::activity.isInitialized) activity.close()
     }
 
@@ -111,7 +108,7 @@ class MetronomeAppTest {
         compose.onNodeWithContentDescription("Increase BPM").performClick()
         compose.waitForIdle()
         assertEquals("Metronome: 125 BPM", currentNotification()!!.title())
-        assertTrue(MetronomeService.running)
+        assertEquals(setOf(Feature.METRONOME), RunService.active)
     }
 
     @Test
@@ -119,10 +116,8 @@ class MetronomeAppTest {
         open()
         start()
         compose.onNodeWithText("Stop").performClick()
-        compose.waitForIdle()
-        assertNotNull(shadowOf(app).nextStoppedService)
-        service!!.destroy()
-        assertStopped()
+        deliverStartCommand()
+        assertStoppedItself()
     }
 
     @Test
@@ -149,7 +144,6 @@ class MetronomeAppTest {
         activity = ActivityScenario.launch(MainActivity::class.java)
     }
 
-    /** Robolectric records service starts without running them, so the test delivers them. */
     private fun start() {
         compose.onNodeWithText("Start").performClick()
         compose.waitForIdle()
@@ -158,23 +152,19 @@ class MetronomeAppTest {
     }
 
     private fun deliverStartCommand() {
-        val intent = shadowOf(app).nextStartedService
-        assertNotNull("no service start was requested", intent)
-        val controller = service
-            ?: Robolectric.buildService(MetronomeService::class.java, intent).create().also { service = it }
-        assertEquals(Service.START_NOT_STICKY, controller.get().onStartCommand(intent, 0, 1))
+        run.deliver()
         compose.waitForIdle()
     }
 
     private fun assertStoppedItself() {
-        assertTrue("service did not stop itself", shadowOf(service!!.get()).isStoppedBySelf)
-        service!!.destroy()
+        assertTrue("service did not stop itself", shadowOf(run.service).isStoppedBySelf)
+        run.destroy()
         assertStopped()
     }
 
     private fun assertStopped() {
         compose.onNodeWithText("Start").assertIsDisplayed()
-        assertFalse(MetronomeService.running)
+        assertTrue(RunService.active.isEmpty())
         assertFalse(ShadowPowerManager.getLatestWakeLock().isHeld)
     }
 

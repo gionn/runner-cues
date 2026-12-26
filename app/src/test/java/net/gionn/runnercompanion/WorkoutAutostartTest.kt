@@ -25,7 +25,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
-import org.robolectric.android.controller.ServiceController
 
 @RunWith(AndroidJUnit4::class)
 class WorkoutAutostartTest {
@@ -35,24 +34,25 @@ class WorkoutAutostartTest {
     private val app = ApplicationProvider.getApplicationContext<Application>()
     private val listener = Robolectric.buildService(WorkoutListener::class.java).create().get()
     private val workout = notification()
-    private var metronome: ServiceController<MetronomeService>? = null
+    private val run = RunServiceDriver()
 
     @Before
     fun setUp() {
-        Settings(app).autostart = true
+        Settings(app).setStartsWithWorkout(Feature.METRONOME, true)
     }
 
     @After
     fun tearDown() {
-        metronome?.destroy()
+        run.destroy()
     }
 
     @Test
     fun `metronome runs for the duration of a workout`() {
         listener.onNotificationPosted(workout)
-        runMetronome(requestedStart())
+        run.deliver(requestedStart())
         listener.onNotificationRemoved(workout)
-        assertNotNull("metronome was not stopped", shadowOf(app).nextStoppedService)
+        run.deliver()
+        assertTrue(RunService.active.isEmpty())
     }
 
     @Test
@@ -74,12 +74,31 @@ class WorkoutAutostartTest {
 
     @Test
     fun `the end of a workout leaves a manually started metronome running`() {
-        runMetronome(Intent(app, MetronomeService::class.java))
+        RunService.start(app, setOf(Feature.METRONOME))
+        run.deliver()
         listener.onNotificationPosted(workout)
-        shadowOf(app).nextStartedService?.let { metronome!!.get().onStartCommand(it, 0, 2) }
+        shadowOf(app).nextStartedService?.let { run.deliver(it) }
         listener.onNotificationRemoved(workout)
-        assertNull(shadowOf(app).nextStoppedService)
-        assertTrue(MetronomeService.running)
+        assertNull(shadowOf(app).nextStartedService)
+        assertEquals(setOf(Feature.METRONOME), RunService.active)
+    }
+
+    @Test
+    fun `each feature follows workouts only if it is set to`() {
+        Settings(app).bandAddress = "00:11:22:33:44:55"
+        Settings(app).setStartsWithWorkout(Feature.METRONOME, false)
+        Settings(app).setStartsWithWorkout(Feature.HEART_RATE, true)
+        listener.onNotificationPosted(workout)
+        run.deliver(requestedStart())
+        assertEquals(setOf(Feature.HEART_RATE), RunService.active)
+    }
+
+    @Test
+    fun `heart rate does not follow workouts without a band`() {
+        Settings(app).setStartsWithWorkout(Feature.METRONOME, false)
+        Settings(app).setStartsWithWorkout(Feature.HEART_RATE, true)
+        listener.onNotificationPosted(workout)
+        assertNull(shadowOf(app).nextStartedService)
     }
 
     @Test
@@ -94,12 +113,12 @@ class WorkoutAutostartTest {
 
     @Test
     fun `nothing starts until autostart is enabled`() {
-        Settings(app).autostart = false
+        Settings(app).setStartsWithWorkout(Feature.METRONOME, false)
         listener.onNotificationPosted(workout)
         assertNull(shadowOf(app).nextStartedService)
         listener.onNotificationRemoved(workout)
 
-        Settings(app).autostart = true
+        Settings(app).setStartsWithWorkout(Feature.METRONOME, true)
         listener.onNotificationPosted(workout)
         requestedStart()
     }
@@ -118,7 +137,7 @@ class WorkoutAutostartTest {
 
     @Test
     fun `enabling autostart without notification access opens the system setting`() {
-        Settings(app).autostart = false
+        Settings(app).setStartsWithWorkout(Feature.METRONOME, false)
         ActivityScenario.launch(MainActivity::class.java).use {
             compose.onNodeWithText("Start with Mi Fitness workouts").performScrollTo().performClick()
             compose.waitForIdle()
@@ -127,20 +146,15 @@ class WorkoutAutostartTest {
                 generateSequence { shadowOf(app).nextStartedActivity }
                     .first { it.component?.className != MainActivity::class.java.name }.action,
             )
-            assertTrue(Settings(app).autostart)
+            assertTrue(Settings(app).startsWithWorkout(Feature.METRONOME))
         }
     }
 
     private fun requestedStart(): Intent {
         val intent = shadowOf(app).nextStartedService
         assertNotNull("metronome was not started", intent)
-        assertEquals(MetronomeService::class.java.name, intent.component?.className)
+        assertEquals(RunService::class.java.name, intent.component?.className)
         return intent
-    }
-
-    private fun runMetronome(intent: Intent) {
-        metronome = Robolectric.buildService(MetronomeService::class.java, intent).create()
-        metronome!!.get().onStartCommand(intent, 0, 1)
     }
 
     @Suppress("DEPRECATION")

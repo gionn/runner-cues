@@ -1,10 +1,25 @@
 # Runner Metronome
 
-An Android metronome for running: 120 to 150 BPM in steps of 5. Clicks play over music or podcasts and continue with the screen locked. Playback stops if headphones disconnect.
+An Android running companion with two independent tools. Use either one alone or both together, including with the screen locked.
+
+- Metronome: clicks from 120 to 150 BPM in steps of 5, played over music or podcasts. It stops if headphones disconnect.
+- Heart rate: spoken warnings when you go over a limit you set.
+
+## Heart rate
+
+On Android 12 or newer, the app can read the heart rate that a Xiaomi Smart Band 7 broadcasts over Bluetooth. Turn on heart rate sharing for the band in Mi Fitness, open the Heart rate tab, tap "Set up heart rate", pick your band and set a limit.
+
+While monitoring runs, the app says:
+
+- "Slow down" after 10 seconds over the limit, then every 30 seconds while you stay over
+- "OK" after 10 seconds back at or under the limit
+- "Heart rate lost" after 30 seconds without a reading, then every 30 seconds until readings return
+
+Wrist readings can lag or be wrong. This is a pacing aid, not a medical device.
 
 ## Start with Mi Fitness
 
-Turn on "Start with Mi Fitness workouts" and allow notification access when Android asks. The metronome starts when Mi Fitness shows its "Working out…" notification and stops when that notification goes away. If you started the metronome yourself, it keeps running after the workout.
+Each tab has a "Start with Mi Fitness workouts" switch. Allow notification access when Android asks. The tool starts when Mi Fitness shows its "Working out…" notification and stops when that notification goes away. Anything you started yourself keeps running after the workout.
 
 Other fitness apps can be added to `SIGNALS` in `WorkoutListener.kt` by package name and notification channel.
 
