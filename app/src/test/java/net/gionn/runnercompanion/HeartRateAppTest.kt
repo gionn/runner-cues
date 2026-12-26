@@ -14,6 +14,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -21,6 +22,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
+import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.time.Duration
 import org.junit.After
@@ -108,7 +110,9 @@ class HeartRateAppTest {
     fun `the band is picked from nearby broadcasts and the limit is adjustable`() {
         ActivityScenario.launch(MainActivity::class.java).use {
             compose.onNodeWithText("Heart rate").performClick()
-            compose.onNodeWithText("Set up heart rate").performScrollTo().performClick()
+            compose.onNodeWithText("Settings").performScrollTo().performClick()
+            compose.onNodeWithText("No band chosen").assertIsDisplayed()
+            compose.onNodeWithText("Choose band").performClick()
             compose.waitForIdle()
             advertise(81, BAND)
             advertise(120, OTHER_BAND)
@@ -119,9 +123,9 @@ class HeartRateAppTest {
             assertEquals(BAND, Settings(app).bandAddress)
             assertTrue(callbacks().isEmpty())
 
-            compose.onNodeWithText("Maximum 160").performScrollTo().assertIsDisplayed()
+            compose.onNodeWithContentDescription("Maximum 160").performScrollTo().assertIsDisplayed()
             compose.onNodeWithContentDescription("Decrease maximum").performScrollTo().performClick()
-            compose.onNodeWithText("Maximum 155").assertIsDisplayed()
+            compose.onNodeWithContentDescription("Maximum 155").assertIsDisplayed()
             assertEquals(155, Settings(app).maximumHeartRate)
         }
     }
@@ -132,14 +136,65 @@ class HeartRateAppTest {
             compose.onNodeWithText("Metronome").assertIsSelected()
             compose.onNodeWithText("BPM").assertIsDisplayed()
             compose.onNodeWithText("Start").assertIsDisplayed()
-            compose.onNodeWithText("Maximum 160").assertDoesNotExist()
+            compose.onNodeWithContentDescription("Maximum 160").assertDoesNotExist()
 
             compose.onNodeWithText("Heart rate").performClick()
             compose.onNodeWithText("Heart rate").assertIsSelected()
-            compose.onNodeWithText("Maximum 160").assertIsDisplayed()
+            compose.onNodeWithContentDescription("Maximum 160").assertIsDisplayed()
             compose.onNodeWithText("BPM").assertDoesNotExist()
             compose.onNodeWithText("Click volume").assertDoesNotExist()
             compose.onNodeWithText("Start").assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun `both limits stay adjustable below the stop button while running`() {
+        Settings(app).minimumEnabled = true
+        ActivityScenario.launch(MainActivity::class.java).use {
+            compose.onNodeWithText("Heart rate").performClick()
+            startMonitoring()
+            val stop = compose.onNodeWithText("Stop").getUnclippedBoundsInRoot()
+            val maximum = compose.onNodeWithContentDescription("Increase maximum").getUnclippedBoundsInRoot()
+            val minimum = compose.onNodeWithContentDescription("Increase minimum").getUnclippedBoundsInRoot()
+            assertTrue("maximum at ${maximum.top}, stop at ${stop.top}", maximum.top > stop.bottom)
+            assertTrue("minimum at ${minimum.top}, maximum at ${maximum.top}", minimum.top >= maximum.bottom)
+
+            compose.onNodeWithContentDescription("Increase maximum").performScrollTo().performClick()
+            compose.onNodeWithContentDescription("Increase minimum").performScrollTo().performClick()
+            assertEquals(165, Settings(app).maximumHeartRate)
+            assertEquals(125, Settings(app).minimumHeartRate)
+            assertEquals(setOf(Feature.HEART_RATE), RunService.active)
+        }
+    }
+
+    @Test
+    fun `each limit shows its value with both buttons on the right`() {
+        Settings(app).minimumEnabled = true
+        ActivityScenario.launch(MainActivity::class.java).use {
+            compose.onNodeWithText("Heart rate").performClick()
+            listOf("maximum" to "160", "minimum" to "120").forEach { (limit, value) ->
+                val decrease = compose.onNodeWithContentDescription("Decrease $limit").getUnclippedBoundsInRoot()
+                val number = compose.onNodeWithText(value).getUnclippedBoundsInRoot()
+                val increase = compose.onNodeWithContentDescription("Increase $limit").getUnclippedBoundsInRoot()
+                assertTrue("$number $decrease", number.right <= decrease.left)
+                assertTrue("$decrease $increase", decrease.right <= increase.left)
+            }
+        }
+    }
+
+    @Test
+    fun `setup stays out of the way until settings are opened`() {
+        Settings(app).bandAddress = BAND
+        ActivityScenario.launch(MainActivity::class.java).use {
+            compose.onNodeWithText("Heart rate").performClick()
+            val setup = listOf("Minimum heart rate", "Band 4455", "Start with Mi Fitness workouts")
+            setup.forEach { compose.onNodeWithText(it).assertDoesNotExist() }
+            compose.onNodeWithText("Settings").performScrollTo().performClick()
+            setup.forEach { compose.onNodeWithText(it).assertIsDisplayed() }
+
+            compose.onNodeWithText("Forget band").performClick()
+            compose.onNodeWithText("No band chosen").assertIsDisplayed()
+            assertEquals(null, Settings(app).bandAddress)
         }
     }
 
@@ -200,13 +255,16 @@ class HeartRateAppTest {
         Settings(app).maximumHeartRate = 130
         ActivityScenario.launch(MainActivity::class.java).use {
             compose.onNodeWithText("Heart rate").performClick()
-            compose.onNodeWithText("Minimum 120").assertDoesNotExist()
-            compose.onNodeWithContentDescription("Minimum heart rate").performScrollTo().performClick()
-            compose.onNodeWithText("Minimum 120").assertIsDisplayed()
+            compose.onNodeWithContentDescription("Minimum 120").assertDoesNotExist()
+            compose.onNodeWithText("Settings").performScrollTo().performClick()
+            compose.onNodeWithText("Minimum heart rate").performClick()
+            Espresso.pressBack()
+            compose.waitForIdle()
+            compose.onNodeWithContentDescription("Minimum 120").assertIsDisplayed()
             compose.onNodeWithContentDescription("Increase minimum").assertIsNotEnabled()
             compose.onNodeWithContentDescription("Decrease maximum").assertIsNotEnabled()
             compose.onNodeWithContentDescription("Decrease minimum").performClick()
-            compose.onNodeWithText("Minimum 115").assertIsDisplayed()
+            compose.onNodeWithContentDescription("Minimum 115").assertIsDisplayed()
             compose.onNodeWithContentDescription("Decrease maximum").assertIsEnabled()
             assertEquals(115, Settings(app).minimumHeartRate)
             assertTrue(Settings(app).minimumEnabled)
@@ -218,7 +276,6 @@ class HeartRateAppTest {
         Settings(app).minimumEnabled = true
         ActivityScenario.launch(MainActivity::class.java).use {
             compose.onNodeWithText("Heart rate").performClick()
-            compose.onNodeWithText("Not running").assertIsDisplayed()
             startMonitoring()
             compose.onNodeWithText("Waiting for a reading").assertIsDisplayed()
             broadcast(seconds = 3, heartRate = 100)

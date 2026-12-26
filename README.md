@@ -7,7 +7,7 @@ An Android running companion with two independent tools. Use either one alone or
 
 ## Heart rate
 
-On Android 12 or newer, the app can read the heart rate that a Xiaomi Smart Band 7 broadcasts over Bluetooth. Turn on heart rate sharing for the band in Mi Fitness, open the Heart rate tab, tap "Set up heart rate", pick your band and set a maximum. The minimum is optional.
+On Android 12 or newer, the app can read the heart rate that a Xiaomi Smart Band 7 broadcasts over Bluetooth. Turn on heart rate sharing for the band in Mi Fitness, open the Heart rate tab, tap Start and pick your band. Set the maximum with the buttons under Start. To add a minimum or change the band, tap Settings.
 
 While monitoring runs, the app says:
 
@@ -22,7 +22,7 @@ Wrist readings can lag or be wrong. This is a pacing aid, not a medical device.
 
 ## Start with Mi Fitness
 
-Each tab has a "Start with Mi Fitness workouts" switch. Allow notification access when Android asks. The tool starts when Mi Fitness shows its "Working out…" notification and stops when that notification goes away. Anything you started yourself keeps running after the workout.
+Each tool has its own "Start with Mi Fitness workouts" switch: on the Metronome tab, and in Settings on the Heart rate tab. Allow notification access when Android asks. The tool starts when Mi Fitness shows its "Working out…" notification and stops when that notification goes away. Anything you started yourself keeps running after the workout.
 
 Other fitness apps can be added to `SIGNALS` in `WorkoutListener.kt` by package name and notification channel.
 

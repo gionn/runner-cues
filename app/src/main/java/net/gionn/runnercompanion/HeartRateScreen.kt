@@ -5,6 +5,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.DrawableRes
 import androidx.annotation.RequiresApi
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
@@ -13,10 +14,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -31,10 +34,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 private const val LOWEST_MINIMUM = 60
 private const val LOWEST_MAXIMUM = 100
@@ -45,6 +50,7 @@ private val BELOW_MINIMUM = Color(0xFF8AB4F8)
 
 private class Phase(@param:StringRes val label: Int, val color: Color = Color.Unspecified)
 
+@OptIn(ExperimentalMaterial3Api::class)
 @RequiresApi(Build.VERSION_CODES.S)
 @Composable
 fun HeartRateScreen(
@@ -58,6 +64,7 @@ fun HeartRateScreen(
     var maximum by remember { mutableIntStateOf(settings.maximumHeartRate) }
     var minimum by remember { mutableIntStateOf(settings.minimumHeartRate) }
     var minimumEnabled by remember { mutableStateOf(settings.minimumEnabled) }
+    var showSettings by remember { mutableStateOf(false) }
     var picking by remember { mutableStateOf(false) }
     var startOncePicked by remember { mutableStateOf(false) }
     val scanPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
@@ -73,6 +80,7 @@ fun HeartRateScreen(
 
     fun pickBand(thenStart: Boolean = false) {
         startOncePicked = thenStart
+        showSettings = false
         val granted = context.checkSelfPermission(Manifest.permission.BLUETOOTH_SCAN)
         if (granted == PackageManager.PERMISSION_GRANTED) picking = true
         else scanPermission.launch(Manifest.permission.BLUETOOTH_SCAN)
@@ -102,7 +110,7 @@ fun HeartRateScreen(
     val lowestMaximum = maxOf(LOWEST_MAXIMUM, (activeMinimum ?: 0) + LIMIT_GAP)
 
     val phase = when {
-        !run.running -> Phase(R.string.phase_stopped)
+        !run.running -> null
         heartRate == null -> Phase(R.string.phase_waiting)
         else -> when (cueFor(heartRate, activeMinimum, maximum)) {
             Cue.SLOW_DOWN -> Phase(R.string.phase_above, MaterialTheme.colorScheme.error)
@@ -113,63 +121,80 @@ fun HeartRateScreen(
 
     DialScreen(
         number = heartRate?.toString() ?: "--",
-        caption = stringResource(R.string.maximum, maximum),
-        decrease = Step("−$LIMIT_STEP", stringResource(R.string.maximum_decrease), maximum > lowestMaximum) {
-            changeMaximum(maximum - LIMIT_STEP)
-        },
-        increase = Step("+$LIMIT_STEP", stringResource(R.string.maximum_increase), maximum < HIGHEST_MAXIMUM) {
-            changeMaximum(maximum + LIMIT_STEP)
-        },
+        caption = phase?.let { stringResource(it.label) }.orEmpty(),
         run = run.copy(onStart = { if (band == null) pickBand(thenStart = true) else run.onStart() }),
         modifier = modifier,
-        status = stringResource(phase.label),
-        statusColor = phase.color,
+        color = phase?.color ?: Color.Unspecified,
     ) {
-        MinimumRow(
-            minimum = activeMinimum,
-            highest = maximum - LIMIT_GAP,
-            onChange = ::changeMinimum,
-            onEnable = ::enableMinimum,
-        )
-        val address = band
-        if (address == null) {
-            FilledTonalButton(onClick = { pickBand() }) { Text(stringResource(R.string.heart_rate_set_up)) }
-        } else {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(bandName(address), Modifier.weight(1f))
-                TextButton(onClick = { pickBand() }) { Text(stringResource(R.string.band_change)) }
-                TextButton(onClick = { chooseBand(null) }) { Text(stringResource(R.string.band_forget)) }
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            LimitRow(
+                R.drawable.ic_maximum, R.string.maximum, R.string.maximum_decrease, R.string.maximum_increase,
+                value = maximum, range = lowestMaximum..HIGHEST_MAXIMUM, onChange = ::changeMaximum,
+            )
+            if (minimumEnabled) {
+                LimitRow(
+                    R.drawable.ic_minimum, R.string.minimum, R.string.minimum_decrease, R.string.minimum_increase,
+                    value = minimum, range = LOWEST_MINIMUM..maximum - LIMIT_GAP, onChange = ::changeMinimum,
+                )
+            }
+        }
+        TextButton(onClick = { showSettings = true }) { Text(stringResource(R.string.settings)) }
+    }
+
+    if (showSettings) {
+        ModalBottomSheet(onDismissRequest = { showSettings = false }) {
+            Column(
+                modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                SwitchRow(stringResource(R.string.minimum_heart_rate), minimumEnabled, ::enableMinimum)
+                AutostartSwitch(run)
+                BandRow(band, onPick = { pickBand() }, onForget = { chooseBand(null) })
             }
         }
     }
 }
 
 @Composable
-private fun MinimumRow(minimum: Int?, highest: Int, onChange: (Int) -> Unit, onEnable: (Boolean) -> Unit) {
-    val label = stringResource(R.string.minimum_heart_rate)
+private fun LimitRow(
+    @DrawableRes icon: Int,
+    @StringRes label: Int,
+    @StringRes decrease: Int,
+    @StringRes increase: Int,
+    value: Int,
+    range: IntRange,
+    onChange: (Int) -> Unit,
+) {
+    val description = stringResource(label, value)
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(if (minimum == null) label else stringResource(R.string.minimum, minimum), Modifier.weight(1f))
-        if (minimum != null) {
-            StepButton(
-                Step("−$LIMIT_STEP", stringResource(R.string.minimum_decrease), minimum > LOWEST_MINIMUM) {
-                    onChange(minimum - LIMIT_STEP)
-                },
-            )
-            StepButton(
-                Step("+$LIMIT_STEP", stringResource(R.string.minimum_increase), minimum < highest) {
-                    onChange(minimum + LIMIT_STEP)
-                },
-            )
-        }
-        Switch(
-            checked = minimum != null,
-            onCheckedChange = onEnable,
-            modifier = Modifier.semantics { contentDescription = label },
+        Icon(painterResource(icon), contentDescription = null, Modifier.size(32.dp))
+        Text(
+            text = value.toString(),
+            modifier = Modifier.weight(1f).semantics { contentDescription = description },
+            fontSize = 32.sp,
         )
+        val size = Modifier.size(width = 88.dp, height = 64.dp)
+        StepButton("−$LIMIT_STEP", stringResource(decrease), value > range.first, 24.sp, size) {
+            onChange(value - LIMIT_STEP)
+        }
+        StepButton("+$LIMIT_STEP", stringResource(increase), value < range.last, 24.sp, size) {
+            onChange(value + LIMIT_STEP)
+        }
+    }
+}
+
+@Composable
+private fun BandRow(address: String?, onPick: () -> Unit, onForget: () -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(if (address == null) stringResource(R.string.band_none) else bandName(address), Modifier.weight(1f))
+        TextButton(onClick = onPick) {
+            Text(stringResource(if (address == null) R.string.band_choose else R.string.band_change))
+        }
+        if (address != null) TextButton(onClick = onForget) { Text(stringResource(R.string.band_forget)) }
     }
 }
 
