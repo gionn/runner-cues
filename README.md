@@ -3,16 +3,17 @@
 An Android running companion with two independent tools. Use either one alone or both together, including with the screen locked.
 
 - Metronome: clicks from 120 to 150 BPM in steps of 5, played over music or podcasts. It stops if headphones disconnect.
-- Heart rate: spoken warnings when you go over a limit you set.
+- Heart rate: spoken warnings when you go over a maximum, or under an optional minimum.
 
 ## Heart rate
 
-On Android 12 or newer, the app can read the heart rate that a Xiaomi Smart Band 7 broadcasts over Bluetooth. Turn on heart rate sharing for the band in Mi Fitness, open the Heart rate tab, tap "Set up heart rate", pick your band and set a limit.
+On Android 12 or newer, the app can read the heart rate that a Xiaomi Smart Band 7 broadcasts over Bluetooth. Turn on heart rate sharing for the band in Mi Fitness, open the Heart rate tab, tap "Set up heart rate", pick your band and set a maximum. The minimum is optional.
 
 While monitoring runs, the app says:
 
-- "Slow down" after 10 seconds over the limit, then every 30 seconds while you stay over
-- "OK" after 10 seconds back at or under the limit
+- "Slow down" after 10 seconds over the maximum, then every 30 seconds while you stay over
+- "Speed up" after 10 seconds under the minimum, then every 30 seconds while you stay under
+- "OK" after 10 seconds back in range
 - "Heart rate lost" after 30 seconds without a new value, then every 30 seconds until values change again
 
 The band keeps broadcasting its last value when it stops measuring, for example with a loose strap. The app therefore shows "--" until the value changes, and treats 30 seconds on the same number as lost.

@@ -1,6 +1,13 @@
 package net.gionn.runnercompanion
 
-enum class Cue { SLOW_DOWN, OK, LOST }
+enum class Cue { SLOW_DOWN, SPEED_UP, OK, LOST }
+
+/** The cue that fits a live heart rate; [Cue.OK] means in range. */
+fun cueFor(bpm: Int, minimum: Int?, maximum: Int): Cue = when {
+    bpm > maximum -> Cue.SLOW_DOWN
+    minimum != null && bpm < minimum -> Cue.SPEED_UP
+    else -> Cue.OK
+}
 
 /**
  * Decides when to speak, from heart rate readings and a clock supplied by the caller.
@@ -10,8 +17,9 @@ class HeartRateCoach(private val startMillis: Long) {
     private var bpm: Int? = null
     private var lastReading = startMillis
     private var lastChange: Long? = null
-    private var overSince: Long? = null
-    private var underSince: Long? = null
+    private var zone: Cue? = null
+    private var zoneSince = startMillis
+    private var warned: Cue? = null
     private var lastWarning: Long? = null
     private var lastLost: Long? = null
 
@@ -29,33 +37,33 @@ class HeartRateCoach(private val startMillis: Long) {
         return bpm.takeIf { nowMillis - lastReading < STALE_MILLIS && nowMillis - changed < LOST_MILLIS }
     }
 
-    fun tick(limit: Int, nowMillis: Long): Cue? {
+    fun tick(minimum: Int?, maximum: Int, nowMillis: Long): Cue? {
         fun elapsed(since: Long?, millis: Long) = since == null || nowMillis - since >= millis
 
         val current = currentBpm(nowMillis)
         if (current == null) {
-            overSince = null
-            underSince = null
+            zone = null
             if (!elapsed(lastChange ?: startMillis, LOST_MILLIS)) return null
             lastWarning = null
             if (!elapsed(lastLost, REPEAT_MILLIS)) return null
             lastLost = nowMillis
             return Cue.LOST
         }
-        if (current > limit) {
-            underSince = null
-            val since = overSince ?: nowMillis.also { overSince = it }
-            if (!elapsed(since, SETTLE_MILLIS) || !elapsed(lastWarning, REPEAT_MILLIS)) return null
-            lastWarning = nowMillis
-            return Cue.SLOW_DOWN
+        val cue = cueFor(current, minimum, maximum)
+        if (cue != zone) {
+            zone = cue
+            zoneSince = nowMillis
         }
-        overSince = null
-        if (lastWarning == null) return null
-        val since = underSince ?: nowMillis.also { underSince = it }
-        if (!elapsed(since, SETTLE_MILLIS)) return null
-        underSince = null
-        lastWarning = null
-        return Cue.OK
+        if (!elapsed(zoneSince, SETTLE_MILLIS)) return null
+        if (cue == Cue.OK) {
+            if (lastWarning == null) return null
+            lastWarning = null
+            return Cue.OK
+        }
+        if (cue == warned && !elapsed(lastWarning, REPEAT_MILLIS)) return null
+        warned = cue
+        lastWarning = nowMillis
+        return cue
     }
 
     private companion object {

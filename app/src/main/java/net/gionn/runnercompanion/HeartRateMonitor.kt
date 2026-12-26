@@ -45,7 +45,7 @@ class HeartRateMonitor(
     private fun tick() {
         val now = SystemClock.elapsedRealtime()
         onHeartRate(coach.currentBpm(now))
-        val cue = coach.tick(settings.heartRateLimit, now)
+        val cue = coach.tick(settings.activeMinimum, settings.maximumHeartRate, now)
         cue?.let(::speak)
         // Android throttles long scans, and a fresh one also recovers from Bluetooth being switched off and on.
         if (cue == Cue.LOST || now - scanStarted >= RESCAN_MILLIS) startScan()
@@ -77,6 +77,7 @@ class HeartRateMonitor(
         if (!canSpeak) return
         val text = when (cue) {
             Cue.SLOW_DOWN -> R.string.say_slow_down
+            Cue.SPEED_UP -> R.string.say_speed_up
             Cue.OK -> R.string.say_ok
             Cue.LOST -> R.string.say_lost
         }

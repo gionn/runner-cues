@@ -24,7 +24,18 @@ class Settings(context: Context) {
         Feature.HEART_RATE -> "heartRateAutostart"
     }
 
-    var heartRateLimit: Int
+    var minimumHeartRate: Int
+        get() = preferences.getInt("minimumHeartRate", 120)
+        set(value) = preferences.edit().putInt("minimumHeartRate", value).apply()
+
+    var minimumEnabled: Boolean
+        get() = preferences.getBoolean("minimumEnabled", false)
+        set(value) = preferences.edit().putBoolean("minimumEnabled", value).apply()
+
+    /** Null while the minimum is switched off; [minimumHeartRate] still remembers the number. */
+    val activeMinimum: Int? get() = minimumHeartRate.takeIf { minimumEnabled }
+
+    var maximumHeartRate: Int
         get() = preferences.getInt("heartRateLimit", 160)
         set(value) = preferences.edit().putInt("heartRateLimit", value).apply()
 

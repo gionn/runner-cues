@@ -152,7 +152,9 @@ class RunService : Service() {
     private fun texts() = active.sorted().map {
         when (it) {
             Feature.METRONOME -> getString(R.string.notification_metronome, settings.bpm)
-            Feature.HEART_RATE -> getString(R.string.notification_heart_rate, settings.heartRateLimit)
+            Feature.HEART_RATE -> settings.activeMinimum
+                ?.let { getString(R.string.notification_heart_rate_range, it, settings.maximumHeartRate) }
+                ?: getString(R.string.notification_heart_rate, settings.maximumHeartRate)
         }
     }
 

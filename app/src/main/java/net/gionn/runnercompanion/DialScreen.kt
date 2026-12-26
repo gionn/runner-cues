@@ -25,6 +25,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -47,7 +48,8 @@ fun DialScreen(
     increase: Step,
     run: RunControl,
     modifier: Modifier = Modifier,
-    numberColor: Color = Color.Unspecified,
+    status: String? = null,
+    statusColor: Color = Color.Unspecified,
     options: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
@@ -55,13 +57,16 @@ fun DialScreen(
         verticalArrangement = Arrangement.spacedBy(32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Column(Modifier.padding(top = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(number, color = numberColor, fontSize = 120.sp, lineHeight = 120.sp)
+        // The status line takes the place of the top padding, so the buttons line up on both tabs.
+        Column(Modifier.padding(top = if (status == null) 24.dp else 0.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(number, color = statusColor, fontSize = 120.sp, lineHeight = 120.sp)
+            if (status != null) Text(status, color = statusColor, style = MaterialTheme.typography.titleMedium)
             Text(caption, style = MaterialTheme.typography.titleLarge)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-            StepButton(decrease)
-            StepButton(increase)
+            val size = Modifier.size(width = 128.dp, height = 88.dp)
+            StepButton(decrease, size, fontSize = 32.sp)
+            StepButton(increase, size, fontSize = 32.sp)
         }
         Button(
             onClick = if (run.running) run.onStop else run.onStart,
@@ -87,12 +92,12 @@ private fun AutostartSwitch(enabled: Boolean, onChange: (Boolean) -> Unit) {
 }
 
 @Composable
-private fun StepButton(step: Step) {
+fun StepButton(step: Step, modifier: Modifier = Modifier, fontSize: TextUnit = TextUnit.Unspecified) {
     FilledTonalButton(
         onClick = step.onClick,
         enabled = step.enabled,
-        modifier = Modifier.size(width = 128.dp, height = 88.dp).semantics { contentDescription = step.description },
+        modifier = modifier.semantics { contentDescription = step.description },
     ) {
-        Text(step.text, fontSize = 32.sp)
+        Text(step.text, fontSize = fontSize)
     }
 }

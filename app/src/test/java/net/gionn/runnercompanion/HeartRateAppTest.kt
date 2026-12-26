@@ -11,6 +11,8 @@ import android.content.Intent
 import android.media.AudioManager
 import android.speech.tts.TextToSpeech
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -117,10 +119,10 @@ class HeartRateAppTest {
             assertEquals(BAND, Settings(app).bandAddress)
             assertTrue(callbacks().isEmpty())
 
-            compose.onNodeWithText("Limit 160").performScrollTo().assertIsDisplayed()
-            compose.onNodeWithContentDescription("Decrease heart rate limit").performScrollTo().performClick()
-            compose.onNodeWithText("Limit 155").assertIsDisplayed()
-            assertEquals(155, Settings(app).heartRateLimit)
+            compose.onNodeWithText("Maximum 160").performScrollTo().assertIsDisplayed()
+            compose.onNodeWithContentDescription("Decrease maximum").performScrollTo().performClick()
+            compose.onNodeWithText("Maximum 155").assertIsDisplayed()
+            assertEquals(155, Settings(app).maximumHeartRate)
         }
     }
 
@@ -130,11 +132,11 @@ class HeartRateAppTest {
             compose.onNodeWithText("Metronome").assertIsSelected()
             compose.onNodeWithText("BPM").assertIsDisplayed()
             compose.onNodeWithText("Start").assertIsDisplayed()
-            compose.onNodeWithText("Limit 160").assertDoesNotExist()
+            compose.onNodeWithText("Maximum 160").assertDoesNotExist()
 
             compose.onNodeWithText("Heart rate").performClick()
             compose.onNodeWithText("Heart rate").assertIsSelected()
-            compose.onNodeWithText("Limit 160").assertIsDisplayed()
+            compose.onNodeWithText("Maximum 160").assertIsDisplayed()
             compose.onNodeWithText("BPM").assertDoesNotExist()
             compose.onNodeWithText("Click volume").assertDoesNotExist()
             compose.onNodeWithText("Start").assertIsDisplayed()
@@ -181,6 +183,50 @@ class HeartRateAppTest {
             compose.onNodeWithText("Stop").assertIsDisplayed()
             compose.onNodeWithText("Metronome").performClick()
             compose.onNodeWithText("Start").assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun `an enabled minimum is spoken`() {
+        Settings(app).minimumEnabled = true
+        startMonitoring()
+        broadcast(seconds = 5, heartRate = 140)
+        broadcast(seconds = 15, heartRate = 100)
+        assertEquals(listOf("Speed up"), spoken())
+    }
+
+    @Test
+    fun `the minimum is optional, adjustable and stays under the maximum`() {
+        Settings(app).maximumHeartRate = 130
+        ActivityScenario.launch(MainActivity::class.java).use {
+            compose.onNodeWithText("Heart rate").performClick()
+            compose.onNodeWithText("Minimum 120").assertDoesNotExist()
+            compose.onNodeWithContentDescription("Minimum heart rate").performScrollTo().performClick()
+            compose.onNodeWithText("Minimum 120").assertIsDisplayed()
+            compose.onNodeWithContentDescription("Increase minimum").assertIsNotEnabled()
+            compose.onNodeWithContentDescription("Decrease maximum").assertIsNotEnabled()
+            compose.onNodeWithContentDescription("Decrease minimum").performClick()
+            compose.onNodeWithText("Minimum 115").assertIsDisplayed()
+            compose.onNodeWithContentDescription("Decrease maximum").assertIsEnabled()
+            assertEquals(115, Settings(app).minimumHeartRate)
+            assertTrue(Settings(app).minimumEnabled)
+        }
+    }
+
+    @Test
+    fun `the screen names the current phase`() {
+        Settings(app).minimumEnabled = true
+        ActivityScenario.launch(MainActivity::class.java).use {
+            compose.onNodeWithText("Heart rate").performClick()
+            compose.onNodeWithText("Not running").assertIsDisplayed()
+            startMonitoring()
+            compose.onNodeWithText("Waiting for a reading").assertIsDisplayed()
+            broadcast(seconds = 3, heartRate = 100)
+            compose.onNodeWithText("Below minimum").assertIsDisplayed()
+            broadcast(seconds = 3, heartRate = 140)
+            compose.onNodeWithText("In range").assertIsDisplayed()
+            broadcast(seconds = 3, heartRate = 170)
+            compose.onNodeWithText("Above maximum").assertIsDisplayed()
         }
     }
 
