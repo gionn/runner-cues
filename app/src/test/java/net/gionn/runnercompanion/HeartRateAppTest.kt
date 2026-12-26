@@ -78,7 +78,7 @@ class HeartRateAppTest {
     fun `another runner's band is ignored`() {
         startMonitoring()
         repeat(20) {
-            advertise(140, BAND)
+            advertise(139 + it % 2, BAND)
             broadcast(seconds = 1, heartRate = 190, address = OTHER_BAND)
         }
         assertEquals(140, RunService.heartRate)
@@ -147,7 +147,7 @@ class HeartRateAppTest {
         assertEquals(setOf(Feature.HEART_RATE), RunService.active)
         assertTrue(Thread.getAllStackTraces().keys.none { it.name == "metronome" })
         app.sendBroadcast(Intent(AudioManager.ACTION_AUDIO_BECOMING_NOISY))
-        broadcast(seconds = 1, heartRate = 120)
+        broadcast(seconds = 3, heartRate = 120)
         assertEquals(120, RunService.heartRate)
     }
 
@@ -199,7 +199,8 @@ class HeartRateAppTest {
     }
 
     private fun broadcast(seconds: Int, heartRate: Int, address: String = BAND) = repeat(seconds) {
-        advertise(heartRate, address)
+        // The band repeats its last value when it is not measuring, so a live one has to vary.
+        advertise(if (heartRate in 1..254) heartRate - it % 2 else heartRate, address)
         idle(seconds = 1)
     }
 

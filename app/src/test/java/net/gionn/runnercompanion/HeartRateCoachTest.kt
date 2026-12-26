@@ -12,7 +12,7 @@ class HeartRateCoachTest {
 
     @Test
     fun `staying over the limit warns after ten seconds and every thirty after that`() {
-        assertEquals(listOf(10 to SLOW_DOWN, 40 to SLOW_DOWN, 70 to SLOW_DOWN), run(seconds = 75, bpm = 161))
+        assertEquals(listOf(11 to SLOW_DOWN, 41 to SLOW_DOWN, 71 to SLOW_DOWN), run(seconds = 75, bpm = 161))
     }
 
     @Test
@@ -43,12 +43,33 @@ class HeartRateCoachTest {
     fun `losing the signal while over the limit replaces the warning`() {
         run(15, 170)
         assertEquals(listOf(LOST, LOST), run(65, bpm = null).map { it.second })
-        assertEquals(listOf(90 to SLOW_DOWN), run(15, 170))
+        assertEquals(listOf(91 to SLOW_DOWN), run(15, 170))
     }
 
-    private fun run(seconds: Int, bpm: Int?): List<Pair<Int, Cue>> = buildList {
+    @Test
+    fun `an old value repeated from the start is never treated as a reading`() {
+        assertEquals(listOf(30 to LOST), run(35, 170, frozen = true))
+        assertEquals(null, currentBpm())
+        run(2, 150)
+        assertEquals(150, currentBpm())
+    }
+
+    @Test
+    fun `a value that stops changing is lost after thirty seconds`() {
+        run(10, 150)
+        assertEquals(emptyList<Any>(), run(29, 150, frozen = true))
+        assertEquals(150, currentBpm())
+        assertEquals(listOf(40 to LOST, 70 to LOST), run(35, 150, frozen = true))
+        assertEquals(null, currentBpm())
+    }
+
+    private fun currentBpm() = coach.currentBpm((second - 1) * 1000L)
+
+    /** A live heart rate wobbles by one without crossing the limit; a frozen one repeats. */
+    private fun run(seconds: Int, bpm: Int?, frozen: Boolean = false): List<Pair<Int, Cue>> = buildList {
         repeat(seconds) {
-            if (bpm != null) coach.onReading(bpm, second * 1000L)
+            val wobble = if (frozen || bpm == null) 0 else if (bpm > 160) second % 2 else -(second % 2)
+            if (bpm != null) coach.onReading(bpm + wobble, second * 1000L)
             coach.tick(limit = 160, nowMillis = second * 1000L)?.let { add(second to it) }
             second++
         }

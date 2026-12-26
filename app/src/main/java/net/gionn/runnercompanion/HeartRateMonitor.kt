@@ -37,8 +37,9 @@ class HeartRateMonitor(
 
     private fun onReading(address: String, bpm: Int?) {
         if (address != bandAddress || bpm == null) return
-        coach.onReading(bpm, SystemClock.elapsedRealtime())
-        onHeartRate(bpm)
+        val now = SystemClock.elapsedRealtime()
+        coach.onReading(bpm, now)
+        onHeartRate(coach.currentBpm(now))
     }
 
     private fun tick() {

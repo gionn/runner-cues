@@ -13,7 +13,9 @@ While monitoring runs, the app says:
 
 - "Slow down" after 10 seconds over the limit, then every 30 seconds while you stay over
 - "OK" after 10 seconds back at or under the limit
-- "Heart rate lost" after 30 seconds without a reading, then every 30 seconds until readings return
+- "Heart rate lost" after 30 seconds without a new value, then every 30 seconds until values change again
+
+The band keeps broadcasting its last value when it stops measuring, for example with a loose strap. The app therefore shows "--" until the value changes, and treats 30 seconds on the same number as lost.
 
 Wrist readings can lag or be wrong. This is a pacing aid, not a medical device.
 
