@@ -11,6 +11,14 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
+      - name: Verify tag is semver
+        run: |
+          number='(0|[1-9][0-9]*)'
+          if [[ ! "$GITHUB_REF_NAME" =~ ^v$number\.$number\.$number$ ]]; then
+            echo "::error::Tag $GITHUB_REF_NAME is not a semantic version like v1.2.3"
+            exit 1
+          fi
+
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

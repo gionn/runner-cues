@@ -55,9 +55,9 @@ You can also copy the APK to the phone and open it there.
 
 Pushing a version tag builds the APK, signs it and publishes a GitHub release with the APK and its SHA-256 checksum. Published files and tags cannot be changed, so a mistake needs a new version.
 
-1. Raise `versionCode` and `versionName` in `app/build.gradle.kts`.
+1. In `app/build.gradle.kts`, raise `versionCode` by one and set `versionName` to the new [semantic version](https://semver.org), such as `1.1.0`. Pre-release versions such as `1.1.0-rc.1` are not supported.
 2. Optionally describe the release in `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`. The commit list is added for you.
-3. Commit, then tag with the same version and push: `git tag v1.1 && git push origin master v1.1`.
+3. Commit, then tag with the same version and push: `git tag v1.1.0 && git push origin master v1.1.0`.
 
 The repository needs immutable releases enabled, and the secrets `KEYSTORE_BASE64` (the signing keystore, base64 encoded) and `KEYSTORE_PASSWORD`. Keep a backup of the keystore: without it, new versions cannot update an installed app.
 
