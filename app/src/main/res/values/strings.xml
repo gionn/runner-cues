@@ -9,4 +9,6 @@
     <string name="click_volume">Click volume</string>
     <string name="channel_name">Metronome running</string>
     <string name="notification_title">Metronome: %1$d BPM</string>
+    <string name="autostart">Start with Mi Fitness workouts</string>
+    <string name="listener_name">Runner Metronome autostart</string>
 </resources>

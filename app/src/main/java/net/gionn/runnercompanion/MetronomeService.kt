@@ -57,6 +57,7 @@ class MetronomeService : Service() {
             if (player == null) {
                 wakeLock.acquire(MAX_RUN_MILLIS)
                 player = ClickPlayer(settings.bpm, settings.volume, onError = ::stopSelf)
+                startedByWorkout = intent?.action == ACTION_WORKOUT
                 running = true
             }
         }
@@ -69,6 +70,7 @@ class MetronomeService : Service() {
         player?.stop()
         if (wakeLock.isHeld) wakeLock.release()
         running = false
+        startedByWorkout = false
         super.onDestroy()
     }
 
@@ -100,6 +102,13 @@ class MetronomeService : Service() {
         var running by mutableStateOf(false)
             private set
 
+        var startedByWorkout = false
+            private set
+
+        fun workoutIntent(context: Context): Intent =
+            Intent(context, MetronomeService::class.java).setAction(ACTION_WORKOUT)
+
+        private const val ACTION_WORKOUT = "net.gionn.runnercompanion.WORKOUT"
         private const val ACTION_STOP = "net.gionn.runnercompanion.STOP"
         private const val CHANNEL_ID = "metronome"
         private const val NOTIFICATION_ID = 1

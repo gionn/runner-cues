@@ -14,6 +14,10 @@ class Settings(context: Context) {
         get() = preferences.getFloat("volume", 0.7f)
         set(value) = preferences.edit().putFloat("volume", value).apply()
 
+    var autostart: Boolean
+        get() = preferences.getBoolean("autostart", false)
+        set(value) = preferences.edit().putBoolean("autostart", value).apply()
+
     /** The caller must keep [listener] referenced: SharedPreferences only holds it weakly. */
     fun observe(listener: SharedPreferences.OnSharedPreferenceChangeListener) =
         preferences.registerOnSharedPreferenceChangeListener(listener)

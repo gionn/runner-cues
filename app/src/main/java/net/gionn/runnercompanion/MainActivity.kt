@@ -1,11 +1,14 @@
 package net.gionn.runnercompanion
 
 import android.Manifest
+import android.app.NotificationManager
+import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.media.AudioManager
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings as SystemSettings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -20,29 +23,36 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 class MainActivity : ComponentActivity() {
+    private lateinit var settings: Settings
+    private var autostart by mutableStateOf(false)
+
     private val notificationPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { startMetronome() }
 
@@ -50,14 +60,45 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         volumeControlStream = AudioManager.STREAM_MUSIC
-        val settings = Settings(this)
+        settings = Settings(this)
         setContent {
             MaterialTheme(colorScheme = darkColorScheme()) {
                 Surface(Modifier.fillMaxSize()) {
-                    MetronomeScreen(settings, MetronomeService.running, ::onStartClicked, ::stopMetronome)
+                    MetronomeScreen(
+                        settings, MetronomeService.running, autostart,
+                        ::onStartClicked, ::stopMetronome, ::onAutostartChanged,
+                    )
                 }
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        autostart = settings.autostart && canSeeWorkouts()
+    }
+
+    private fun onAutostartChanged(enabled: Boolean) {
+        settings.autostart = enabled
+        autostart = enabled && canSeeWorkouts()
+        if (enabled && !autostart) startActivity(workoutAccessIntent())
+    }
+
+    private fun canSeeWorkouts() = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+        getSystemService(NotificationManager::class.java)
+            .isNotificationListenerAccessGranted(ComponentName(this, WorkoutListener::class.java))
+    } else {
+        SystemSettings.Secure.getString(contentResolver, "enabled_notification_listeners")
+            .orEmpty().contains(packageName)
+    }
+
+    private fun workoutAccessIntent() = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        Intent(SystemSettings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS).putExtra(
+            SystemSettings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME,
+            ComponentName(this, WorkoutListener::class.java).flattenToString(),
+        )
+    } else {
+        Intent(SystemSettings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
     }
 
     private fun onStartClicked() {
@@ -76,7 +117,14 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun MetronomeScreen(settings: Settings, running: Boolean, onStart: () -> Unit, onStop: () -> Unit) {
+private fun MetronomeScreen(
+    settings: Settings,
+    running: Boolean,
+    autostart: Boolean,
+    onStart: () -> Unit,
+    onStop: () -> Unit,
+    onAutostartChange: (Boolean) -> Unit,
+) {
     var bpm by remember { mutableIntStateOf(settings.bpm) }
     var volume by remember { mutableFloatStateOf(settings.volume) }
 
@@ -123,6 +171,16 @@ private fun MetronomeScreen(settings: Settings, running: Boolean, onStart: () ->
                 },
                 modifier = Modifier.semantics { contentDescription = label },
             )
+        }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .toggleable(value = autostart, role = Role.Switch, onValueChange = onAutostartChange),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(stringResource(R.string.autostart), Modifier.weight(1f))
+            Switch(checked = autostart, onCheckedChange = null)
         }
     }
 }
