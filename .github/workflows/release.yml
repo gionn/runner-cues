@@ -32,7 +32,7 @@ jobs:
           java-version: "21"
 
       - name: Test, lint and build
-        run: ./gradlew test lint assembleRelease
+        run: ./gradlew test lint assembleDebug assembleRelease
 
       - name: Verify tag matches app version
         run: |
