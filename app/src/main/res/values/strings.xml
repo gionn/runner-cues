@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Runner Cues</string>
+    <!-- Launchers cut off the full name. -->
+    <string name="launcher_name">Run Cues</string>
     <string name="bpm_unit">BPM</string>
     <string name="bpm_decrease">Decrease BPM</string>
     <string name="bpm_increase">Increase BPM</string>

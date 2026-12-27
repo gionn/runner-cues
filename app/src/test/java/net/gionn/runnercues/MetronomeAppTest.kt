@@ -70,6 +70,14 @@ class MetronomeAppTest {
     }
 
     @Test
+    fun `the launcher shows a shorter name than the app`() {
+        val packages = app.packageManager
+        val launcher = packages.getLaunchIntentForPackage(app.packageName)!!.component!!
+        assertEquals("Run Cues", packages.getActivityInfo(launcher, 0).loadLabel(packages).toString())
+        assertEquals("Runner Cues", app.applicationInfo.loadLabel(packages).toString())
+    }
+
+    @Test
     fun `tempo and volume are remembered`() {
         open()
         compose.onNodeWithContentDescription("Increase BPM").performClick()
