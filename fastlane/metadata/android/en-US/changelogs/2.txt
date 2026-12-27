@@ -1,0 +1,5 @@
+- The metronome goes up to 200 BPM.
+- The maximum heart rate can be set up to 220.
+- The metronome's workout autostart switch is now under Settings.
+- The app is called "Run Cues" in the launcher, and has a new icon.
+- A heart behind the heart rate changes color when you leave your range.
