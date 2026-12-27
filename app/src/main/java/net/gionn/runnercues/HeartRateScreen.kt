@@ -16,10 +16,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -50,7 +48,6 @@ private val BELOW_MINIMUM = Color(0xFF8AB4F8)
 
 private class Phase(@param:StringRes val label: Int, val color: Color = Color.Unspecified)
 
-@OptIn(ExperimentalMaterial3Api::class)
 @RequiresApi(Build.VERSION_CODES.S)
 @Composable
 fun HeartRateScreen(
@@ -64,7 +61,6 @@ fun HeartRateScreen(
     var maximum by remember { mutableIntStateOf(settings.maximumHeartRate) }
     var minimum by remember { mutableIntStateOf(settings.minimumHeartRate) }
     var minimumEnabled by remember { mutableStateOf(settings.minimumEnabled) }
-    var showSettings by remember { mutableStateOf(false) }
     var picking by remember { mutableStateOf(false) }
     var startOncePicked by remember { mutableStateOf(false) }
     val scanPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
@@ -80,7 +76,6 @@ fun HeartRateScreen(
 
     fun pickBand(thenStart: Boolean = false) {
         startOncePicked = thenStart
-        showSettings = false
         val granted = context.checkSelfPermission(Manifest.permission.BLUETOOTH_SCAN)
         if (granted == PackageManager.PERMISSION_GRANTED) picking = true
         else scanPermission.launch(Manifest.permission.BLUETOOTH_SCAN)
@@ -125,6 +120,7 @@ fun HeartRateScreen(
         run = run.copy(onStart = { if (band == null) pickBand(thenStart = true) else run.onStart() }),
         modifier = modifier,
         color = phase?.color ?: Color.Unspecified,
+        backdrop = R.drawable.ic_heart,
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
             LimitRow(
@@ -138,19 +134,17 @@ fun HeartRateScreen(
                 )
             }
         }
-        TextButton(onClick = { showSettings = true }) { Text(stringResource(R.string.settings)) }
-    }
-
-    if (showSettings) {
-        ModalBottomSheet(onDismissRequest = { showSettings = false }) {
-            Column(
-                modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                SwitchRow(stringResource(R.string.minimum_heart_rate), minimumEnabled, ::enableMinimum)
-                AutostartSwitch(run)
-                BandRow(band, onPick = { pickBand() }, onForget = { chooseBand(null) })
-            }
+        SettingsButton { close ->
+            SwitchRow(stringResource(R.string.minimum_heart_rate), minimumEnabled, ::enableMinimum)
+            AutostartSwitch(run)
+            BandRow(
+                band,
+                onPick = {
+                    close()
+                    pickBand()
+                },
+                onForget = { chooseBand(null) },
+            )
         }
     }
 }

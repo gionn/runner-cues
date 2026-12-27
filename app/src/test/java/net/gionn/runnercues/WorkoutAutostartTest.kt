@@ -139,7 +139,9 @@ class WorkoutAutostartTest {
     fun `enabling autostart without notification access opens the system setting`() {
         Settings(app).setStartsWithWorkout(Feature.METRONOME, false)
         ActivityScenario.launch(MainActivity::class.java).use {
-            compose.onNodeWithText("Start with Mi Fitness workouts").performScrollTo().performClick()
+            compose.onNodeWithText("Start with Mi Fitness workouts").assertDoesNotExist()
+            compose.onNodeWithText("Settings").performScrollTo().performClick()
+            compose.onNodeWithText("Start with Mi Fitness workouts").performClick()
             compose.waitForIdle()
             assertEquals(
                 "android.settings.NOTIFICATION_LISTENER_DETAIL_SETTINGS",

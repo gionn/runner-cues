@@ -63,6 +63,6 @@ fun MetronomeScreen(
                 modifier = Modifier.semantics { contentDescription = label },
             )
         }
-        AutostartSwitch(run)
+        SettingsButton { AutostartSwitch(run) }
     }
 }
