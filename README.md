@@ -2,12 +2,23 @@
 
 An Android app with two independent tools for running. Use either one alone or both together, including with the screen locked.
 
-- Metronome: clicks from 120 to 150 BPM in steps of 5, played over music or podcasts. It stops if headphones disconnect.
-- Heart rate: spoken warnings when you go over a maximum, or under an optional minimum.
+- Metronome: clicks from 120 to 200 BPM in steps of 5, played over music or podcasts. It stops if headphones disconnect.
+- Heart rate: spoken warnings when you go over a maximum, or under an optional minimum. It needs a band or watch that broadcasts its heart rate over Bluetooth in Xiaomi's format.
+
+<p>
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1_metronome.png" width="250" alt="Metronome tab set to 165 BPM, with tempo buttons, Start and click volume">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2_heart_rate.png" width="250" alt="Heart rate tab before starting, with a heart behind the reading, Start, a maximum of 160 and a minimum of 120">
+</p>
+
+## Why
+
+I run with a cheap Xiaomi Smart Band and the Mi Fitness app. Mi Fitness has a metronome, but it takes a lot of taps to set up, and its ticks lag when I'm also listening to music. I don't expect either to be fixed, since the metronome is a side feature of a much bigger app.
+
+Heart rate warnings are missing entirely. High-end watches such as Garmin's have them, but I'm not going to buy a new device just for a software feature. So I ended up shipping this app in a couple of hours, before my next run.
 
 ## Heart rate
 
-On Android 12 or newer, the app can read the heart rate that a Xiaomi Smart Band 7 broadcasts over Bluetooth. Turn on heart rate sharing for the band in Mi Fitness, open the Heart rate tab, tap Start and pick your band. Set the maximum with the buttons under Start. To add a minimum or change the band, tap Settings.
+On Android 12 or newer, the app can read the heart rate that a band or watch broadcasts over Bluetooth in Xiaomi's format. Turn on heart rate sharing for it in its companion app, such as Mi Fitness, open the Heart rate tab, tap Start and pick your band. Set the maximum with the buttons under Start. To add a minimum or change the band, tap Settings.
 
 While monitoring runs, the app says:
 
@@ -20,9 +31,9 @@ The band keeps broadcasting its last value when it stops measuring, for example 
 
 Wrist readings can lag or be wrong. This is a pacing aid, not a medical device.
 
-## Start with Mi Fitness
+## Optional: start with Mi Fitness workouts
 
-Each tool has its own "Start with Mi Fitness workouts" switch: on the Metronome tab, and in Settings on the Heart rate tab. Allow notification access when Android asks. The tool starts when Mi Fitness shows its "Working out…" notification and stops when that notification goes away. Anything you started yourself keeps running after the workout.
+Both tools work without this, and it is off by default. If you record workouts in Mi Fitness, the tools can start and stop with them. Each tool has its own "Start with Mi Fitness workouts" switch, under Settings on its tab. Allow notification access when Android asks. The tool starts when Mi Fitness shows its "Working out…" notification and stops when that notification goes away. Anything you started yourself keeps running after the workout.
 
 Other fitness apps can be added to `SIGNALS` in `WorkoutListener.kt` by package name and notification channel.
 
