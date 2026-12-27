@@ -272,6 +272,18 @@ class HeartRateAppTest {
     }
 
     @Test
+    fun `the maximum goes up to 220`() {
+        Settings(app).maximumHeartRate = 200
+        ActivityScenario.launch(MainActivity::class.java).use {
+            compose.onNodeWithText("Heart rate").performClick()
+            repeat(4) { compose.onNodeWithContentDescription("Increase maximum").performClick() }
+            compose.onNodeWithContentDescription("Maximum 220").assertIsDisplayed()
+            compose.onNodeWithContentDescription("Increase maximum").assertIsNotEnabled()
+            assertEquals(220, Settings(app).maximumHeartRate)
+        }
+    }
+
+    @Test
     fun `the screen names the current phase`() {
         Settings(app).minimumEnabled = true
         ActivityScenario.launch(MainActivity::class.java).use {

@@ -64,8 +64,8 @@ class MetronomeAppTest {
         compose.onNodeWithContentDescription("Decrease BPM").assertIsNotEnabled()
         compose.onNodeWithContentDescription("Increase BPM").performClick()
         compose.onNodeWithText("125").assertIsDisplayed()
-        repeat(5) { compose.onNodeWithContentDescription("Increase BPM").performClick() }
-        compose.onNodeWithText("150").assertIsDisplayed()
+        repeat(15) { compose.onNodeWithContentDescription("Increase BPM").performClick() }
+        compose.onNodeWithText("200").assertIsDisplayed()
         compose.onNodeWithContentDescription("Increase BPM").assertIsNotEnabled()
     }
 

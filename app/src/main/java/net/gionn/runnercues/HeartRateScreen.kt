@@ -43,7 +43,7 @@ import androidx.compose.ui.unit.sp
 
 private const val LOWEST_MINIMUM = 60
 private const val LOWEST_MAXIMUM = 100
-private const val HIGHEST_MAXIMUM = 200
+private const val HIGHEST_MAXIMUM = 220
 private const val LIMIT_GAP = 10
 private const val LIMIT_STEP = 5
 private val BELOW_MINIMUM = Color(0xFF8AB4F8)

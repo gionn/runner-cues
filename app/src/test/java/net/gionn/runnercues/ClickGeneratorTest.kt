@@ -11,7 +11,7 @@ class ClickGeneratorTest {
 
     @Test
     fun `beats land within one sample of their ideal position at every tempo`() {
-        for (bpm in 120..150 step 5) {
+        for (bpm in 120..200 step 5) {
             val audio = ShortArray(rate * 60)
             ClickGenerator(rate).fill(audio, bpm, 1f)
             val onsets = OnsetDetector().apply { accept(audio) }.onsets
