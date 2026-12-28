@@ -59,8 +59,9 @@ class HeartRateMonitor(
         val now = SystemClock.elapsedRealtime()
         onHeartRate(coach.currentBpm(now))
         val cue = coach.tick(settings.activeMinimum, settings.maximumHeartRate, now)
-        cue?.let(::speak)
-        if (cue == Cue.LOST) {
+        cue?.let { speak(it, now) }
+        val warnedLost = cue == Cue.LOST || cue == Cue.STUCK
+        if (warnedLost) {
             lost = true
             log.write(
                 "Lost: last broadcast ${ago(lastBroadcast, now)}, last reading ${ago(lastReading, now)}, " +
@@ -68,7 +69,7 @@ class HeartRateMonitor(
             )
         }
         // Android throttles long scans, and a fresh one also recovers from Bluetooth being switched off and on.
-        if (cue == Cue.LOST || now - scanStarted >= RESCAN_MILLIS) startScan()
+        if (warnedLost || now - scanStarted >= RESCAN_MILLIS) startScan()
         handler.postDelayed(::tick, TICK_MILLIS)
     }
 
@@ -98,15 +99,18 @@ class HeartRateMonitor(
         )
     }
 
-    private fun speak(cue: Cue) {
+    private fun speak(cue: Cue, now: Long) {
         if (!canSpeak) return
         val text = when (cue) {
             Cue.SLOW_DOWN -> R.string.say_slow_down
             Cue.SPEED_UP -> R.string.say_speed_up
             Cue.OK -> R.string.say_ok
+            Cue.STUCK -> R.string.say_stuck
             Cue.LOST -> R.string.say_lost
+            Cue.BACK -> R.string.say_back
         }
-        speech.speak(context.getString(text), TextToSpeech.QUEUE_FLUSH, null, cue.name)
+        val tensOfSeconds = coach.unchangedMillis(now) / 10_000 * 10
+        speech.speak(context.getString(text, tensOfSeconds), TextToSpeech.QUEUE_FLUSH, null, cue.name)
     }
 
     private companion object {

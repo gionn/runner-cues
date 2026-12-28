@@ -42,5 +42,7 @@
     <string name="say_slow_down">Slow down</string>
     <string name="say_speed_up">Speed up</string>
     <string name="say_ok">OK</string>
-    <string name="say_lost">Heart rate lost</string>
+    <string name="say_stuck">Heart rate stuck for more than %1$d seconds</string>
+    <string name="say_lost">Heart rate signal lost</string>
+    <string name="say_back">Heart rate back</string>
 </resources>

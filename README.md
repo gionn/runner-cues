@@ -25,11 +25,13 @@ While monitoring runs, the app says:
 - "Slow down" after 10 seconds over the maximum, then every 30 seconds while you stay over
 - "Speed up" after 10 seconds under the minimum, then every 30 seconds while you stay under
 - "OK" after 10 seconds back in range
-- "Heart rate lost" after 30 seconds without a new value, then every 30 seconds until values change again
+- "Heart rate stuck for more than 60 seconds" when the band keeps sending the same number, then every 30 seconds with the new duration
+- "Heart rate signal lost" after 30 seconds without a reading, then every 30 seconds
+- "Heart rate back" when the number changes again after either warning
 
-The band keeps broadcasting its last value when it stops measuring, for example with a loose strap. The app therefore shows "--" until the value changes, and treats 30 seconds on the same number as lost.
+The band keeps broadcasting its last value when it stops measuring, for example with a loose strap. The app therefore shows "--" until the value changes, and stops trusting a number that stays the same for 60 seconds.
 
-If the app says "Heart rate lost" while the band is on tight, the log shows why. Each monitoring session writes its own file, and the app keeps the last five. To copy them to a computer:
+If the app says the heart rate is stuck or lost while the band is on tight, the log shows why. Each monitoring session writes its own file, and the app keeps the last five. To copy them to a computer:
 
 ```sh
 adb pull /sdcard/Android/data/net.gionn.runnercues/files/heart-rate-logs

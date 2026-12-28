@@ -76,14 +76,30 @@ class HeartRateAppTest {
         broadcast(seconds = 35, heartRate = 0)
         broadcast(seconds = 30, heartRate = 255)
         assertEquals(null, RunService.heartRate)
-        assertEquals(listOf("Heart rate lost", "Heart rate lost"), spoken())
+        assertEquals(listOf("Heart rate signal lost", "Heart rate signal lost"), spoken())
+    }
+
+    @Test
+    fun `a stuck value is spoken with its duration, and so is its return`() {
+        startMonitoring()
+        broadcast(seconds = 5, heartRate = 140)
+        repeat(95) {
+            advertise(140, BAND)
+            idle(seconds = 1)
+        }
+        assertEquals(
+            listOf("Heart rate stuck for more than 60 seconds", "Heart rate stuck for more than 90 seconds"),
+            spoken(),
+        )
+        broadcast(seconds = 5, heartRate = 150)
+        assertEquals(listOf("Heart rate back"), spoken().drop(2))
     }
 
     @Test
     fun `the log tells a repeated value, silence and unusable readings apart`() {
         startMonitoring()
         broadcast(seconds = 5, heartRate = 140)
-        repeat(35) {
+        repeat(65) {
             advertise(140, BAND)
             idle(seconds = 1)
         }
@@ -95,14 +111,14 @@ class HeartRateAppTest {
         val events = logs().single().readLines().map { it.substringAfter(' ') }
         assertEquals(
             listOf(
-                "Lost: last broadcast 1 s ago, last reading 1 s ago, last change 30 s ago",
+                "Lost: last broadcast 1 s ago, last reading 1 s ago, last change 60 s ago",
                 "Lost: last broadcast 30 s ago, last reading 30 s ago, last change 30 s ago",
                 "Lost: last broadcast 1 s ago, last reading 30 s ago, last change 30 s ago",
             ),
             events.filter { it.startsWith("Lost") },
         )
         assertEquals(
-            listOf("Back: 36 s since the previous change", "Back: 36 s since the previous change"),
+            listOf("Back: 66 s since the previous change", "Back: 36 s since the previous change"),
             events.filter { it.startsWith("Back") },
         )
     }

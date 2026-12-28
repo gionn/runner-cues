@@ -1,6 +1,6 @@
 package net.gionn.runnercues
 
-enum class Cue { SLOW_DOWN, SPEED_UP, OK, LOST }
+enum class Cue { SLOW_DOWN, SPEED_UP, OK, STUCK, LOST, BACK }
 
 /** The cue that fits a live heart rate; [Cue.OK] means in range. */
 fun cueFor(bpm: Int, minimum: Int?, maximum: Int): Cue = when {
@@ -23,19 +23,23 @@ class HeartRateCoach(private val startMillis: Long) {
     private var warned: Cue? = null
     private var lastWarning: Long? = null
     private var lastLost: Long? = null
+    private var returned = false
 
     fun onReading(bpm: Int, nowMillis: Long) {
         if (this.bpm != null && this.bpm != bpm) {
             lastChange = nowMillis
+            if (lastLost != null) returned = true
             lastLost = null
         }
         this.bpm = bpm
         lastReading = nowMillis
     }
 
+    fun unchangedMillis(nowMillis: Long): Long = nowMillis - (lastChange ?: startMillis)
+
     fun currentBpm(nowMillis: Long): Int? {
         val changed = lastChange ?: return null
-        return bpm.takeIf { nowMillis - lastReading < STALE_MILLIS && nowMillis - changed < LOST_MILLIS }
+        return bpm.takeIf { nowMillis - lastReading < STALE_MILLIS && nowMillis - changed < FROZEN_MILLIS }
     }
 
     fun tick(minimum: Int?, maximum: Int, nowMillis: Long): Cue? {
@@ -44,16 +48,22 @@ class HeartRateCoach(private val startMillis: Long) {
         val current = currentBpm(nowMillis)
         if (current == null) {
             zone = null
-            if (!elapsed(lastChange ?: startMillis, LOST_MILLIS)) return null
+            val silent = elapsed(lastReading, SILENT_MILLIS)
+            val frozen = unchangedMillis(nowMillis) >= FROZEN_MILLIS
+            if (!silent && !frozen) return null
             lastWarning = null
             if (!elapsed(lastLost, REPEAT_MILLIS)) return null
             lastLost = nowMillis
-            return Cue.LOST
+            return if (silent) Cue.LOST else Cue.STUCK
         }
         val cue = cueFor(current, minimum, maximum)
         if (cue != zone) {
             zone = cue
             zoneSince = nowMillis
+        }
+        if (returned) {
+            returned = false
+            return Cue.BACK
         }
         if (!elapsed(zoneSince, SETTLE_MILLIS)) return null
         if (cue == Cue.OK) {
@@ -70,7 +80,10 @@ class HeartRateCoach(private val startMillis: Long) {
     private companion object {
         const val STALE_MILLIS = 10_000L
         const val SETTLE_MILLIS = 10_000L
-        const val LOST_MILLIS = 30_000L
+        const val SILENT_MILLIS = 30_000L
+
+        // A worn band was seen repeating one value for 47 seconds.
+        const val FROZEN_MILLIS = 60_000L
         const val REPEAT_MILLIS = 30_000L
     }
 }
