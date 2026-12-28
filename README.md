@@ -7,7 +7,11 @@ An Android app with two independent tools for running. Use either one alone or b
 
 <p>
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1_metronome.png" width="250" alt="Metronome tab set to 165 BPM, with tempo buttons, Start and click volume">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3_metronome_settings.png" width="250" alt="Metronome settings, with a switch to start with Mi Fitness workouts">
+</p>
+<p>
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2_heart_rate.png" width="250" alt="Heart rate tab before starting, with a heart behind the reading, Start, a maximum of 160 and a minimum of 120">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4_heart_rate_settings.png" width="250" alt="Heart rate settings, with switches for the minimum heart rate and starting with Mi Fitness workouts, and buttons to change or forget the band">
 </p>
 
 ## Why
