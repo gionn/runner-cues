@@ -16,7 +16,8 @@ fun cueFor(bpm: Int, minimum: Int?, maximum: Int): Cue = when {
 class HeartRateCoach(private val startMillis: Long) {
     private var bpm: Int? = null
     private var lastReading = startMillis
-    private var lastChange: Long? = null
+    var lastChange: Long? = null
+        private set
     private var zone: Cue? = null
     private var zoneSince = startMillis
     private var warned: Cue? = null

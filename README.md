@@ -29,6 +29,14 @@ While monitoring runs, the app says:
 
 The band keeps broadcasting its last value when it stops measuring, for example with a loose strap. The app therefore shows "--" until the value changes, and treats 30 seconds on the same number as lost.
 
+If the app says "Heart rate lost" while the band is on tight, the log shows why. Each monitoring session writes its own file, and the app keeps the last five. To copy them to a computer:
+
+```sh
+adb pull /sdcard/Android/data/net.gionn.runnercues/files/heart-rate-logs
+```
+
+In the log, "last broadcast" is when the phone last heard the band, "last reading" is when a broadcast last had a usable heart rate, and "last change" is when the number last changed. A recent broadcast and reading with an old change means the band kept sending the same number.
+
 Wrist readings can lag or be wrong. This is a pacing aid, not a medical device.
 
 ## Optional: start with Mi Fitness workouts
@@ -42,6 +50,7 @@ Other fitness apps can be added to `SIGNALS` in `WorkoutListener.kt` by package 
 The app has no internet permission, so it cannot send data anywhere. It has no ads or analytics.
 
 - Bluetooth scanning is used only to find your band and read its heart rate. The app stores the address of the band you pick, and does not record heart rates.
+- The app keeps logs of the last five heart rate sessions on the phone. They hold times and Bluetooth problems, not heart rates.
 - Notification access is optional and used only to detect Mi Fitness workouts. The app does not store notifications.
 
 ## Build
