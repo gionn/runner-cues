@@ -83,10 +83,7 @@ class HeartRateAppTest {
     fun `a stuck value is spoken with its duration, and so is its return`() {
         startMonitoring()
         broadcast(seconds = 5, heartRate = 140)
-        repeat(95) {
-            advertise(140, BAND)
-            idle(seconds = 1)
-        }
+        broadcast(seconds = 95, heartRate = 140, frozen = true)
         assertEquals(
             listOf("Heart rate stuck for more than 60 seconds", "Heart rate stuck for more than 90 seconds"),
             spoken(),
@@ -99,10 +96,7 @@ class HeartRateAppTest {
     fun `the log tells a repeated value, silence and unusable readings apart`() {
         startMonitoring()
         broadcast(seconds = 5, heartRate = 140)
-        repeat(65) {
-            advertise(140, BAND)
-            idle(seconds = 1)
-        }
+        broadcast(seconds = 65, heartRate = 140, frozen = true)
         broadcast(seconds = 5, heartRate = 150)
         idle(seconds = 35)
         broadcast(seconds = 5, heartRate = 155)
@@ -385,9 +379,14 @@ class HeartRateAppTest {
         return logs().last()
     }
 
-    private fun broadcast(seconds: Int, heartRate: Int, address: String = BAND) = repeat(seconds) {
+    private fun broadcast(
+        seconds: Int,
+        heartRate: Int,
+        address: String = BAND,
+        frozen: Boolean = false,
+    ) = repeat(seconds) {
         // The band repeats its last value when it is not measuring, so a live one has to vary.
-        advertise(if (heartRate in 1..254) heartRate - it % 2 else heartRate, address)
+        advertise(if (!frozen && heartRate in 1..254) heartRate - it % 2 else heartRate, address)
         idle(seconds = 1)
     }
 

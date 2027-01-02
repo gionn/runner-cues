@@ -21,8 +21,6 @@ class HeartRateMonitor(
     private val log = SessionLog(context)
     private val scanner = BandScanner(context, onProblem = log::write, onReading = ::onReading)
     private var lastBroadcast: Long? = null
-    private var lastReading: Long? = null
-    private var lost = false
     private var scanStarted = 0L
     private var canSpeak = false
     private val speech: TextToSpeech = TextToSpeech(context, ::onSpeechReady)
@@ -45,11 +43,8 @@ class HeartRateMonitor(
         val now = SystemClock.elapsedRealtime()
         lastBroadcast = now
         if (bpm == null) return
-        lastReading = now
         val previousChange = coach.lastChange
-        coach.onReading(bpm, now)
-        if (lost && coach.lastChange != previousChange) {
-            lost = false
+        if (coach.onReading(bpm, now)) {
             log.write("Back: ${previousChange?.let { "${seconds(it, now)} s since the previous change" } ?: "first change"}")
         }
         onHeartRate(coach.currentBpm(now))
@@ -62,9 +57,8 @@ class HeartRateMonitor(
         cue?.let { speak(it, now) }
         val warnedLost = cue == Cue.LOST || cue == Cue.STUCK
         if (warnedLost) {
-            lost = true
             log.write(
-                "Lost: last broadcast ${ago(lastBroadcast, now)}, last reading ${ago(lastReading, now)}, " +
+                "Lost: last broadcast ${ago(lastBroadcast, now)}, last reading ${ago(coach.lastReading, now)}, " +
                     "last change ${ago(coach.lastChange, now)}",
             )
         }

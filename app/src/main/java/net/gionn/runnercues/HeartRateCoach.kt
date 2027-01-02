@@ -16,7 +16,8 @@ fun cueFor(bpm: Int, minimum: Int?, maximum: Int): Cue = when {
 class HeartRateCoach(private val startMillis: Long) {
     private var bpm: Int? = null
     private var firstReading: Long? = null
-    private var lastReading = startMillis
+    var lastReading: Long? = null
+        private set
     var lastChange: Long? = null
         private set
     private var zone: Cue? = null
@@ -26,22 +27,27 @@ class HeartRateCoach(private val startMillis: Long) {
     private var lastLost: Long? = null
     private var returned = false
 
-    fun onReading(bpm: Int, nowMillis: Long) {
-        if (this.bpm != null && this.bpm != bpm) {
+    /** Returns whether this reading ends a loss that was announced. */
+    fun onReading(bpm: Int, nowMillis: Long): Boolean {
+        val changed = this.bpm != null && this.bpm != bpm
+        val endsLoss = changed && lastLost != null
+        if (changed) {
             lastChange = nowMillis
-            if (lastLost != null) returned = true
             lastLost = null
         }
+        if (endsLoss) returned = true
         if (firstReading == null) firstReading = nowMillis
         this.bpm = bpm
         lastReading = nowMillis
+        return endsLoss
     }
 
     fun unchangedMillis(nowMillis: Long): Long = nowMillis - (lastChange ?: firstReading ?: startMillis)
 
     fun currentBpm(nowMillis: Long): Int? {
+        val read = lastReading ?: return null
         val changed = lastChange ?: return null
-        return bpm.takeIf { nowMillis - lastReading < STALE_MILLIS && nowMillis - changed < FROZEN_MILLIS }
+        return bpm.takeIf { nowMillis - read < STALE_MILLIS && nowMillis - changed < FROZEN_MILLIS }
     }
 
     fun tick(minimum: Int?, maximum: Int, nowMillis: Long): Cue? {
@@ -50,7 +56,7 @@ class HeartRateCoach(private val startMillis: Long) {
         val current = currentBpm(nowMillis)
         if (current == null) {
             zone = null
-            val silent = elapsed(lastReading, SILENT_MILLIS)
+            val silent = elapsed(lastReading ?: startMillis, SILENT_MILLIS)
             val frozen = unchangedMillis(nowMillis) >= FROZEN_MILLIS
             if (!silent && !frozen) return null
             lastWarning = null
