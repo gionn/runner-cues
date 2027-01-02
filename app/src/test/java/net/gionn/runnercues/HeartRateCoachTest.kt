@@ -66,6 +66,12 @@ class HeartRateCoachTest {
     }
 
     @Test
+    fun `time before the first reading does not count as repeating it`() {
+        run(55, bpm = null)
+        assertEquals(listOf(115 to STUCK), run(65, 150, frozen = true))
+    }
+
+    @Test
     fun `a value that stops changing is stuck after sixty seconds`() {
         run(10, 150)
         assertEquals(emptyList<Any>(), run(59, 150, frozen = true))

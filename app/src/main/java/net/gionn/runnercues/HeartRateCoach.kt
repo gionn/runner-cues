@@ -15,6 +15,7 @@ fun cueFor(bpm: Int, minimum: Int?, maximum: Int): Cue = when {
  */
 class HeartRateCoach(private val startMillis: Long) {
     private var bpm: Int? = null
+    private var firstReading: Long? = null
     private var lastReading = startMillis
     var lastChange: Long? = null
         private set
@@ -31,11 +32,12 @@ class HeartRateCoach(private val startMillis: Long) {
             if (lastLost != null) returned = true
             lastLost = null
         }
+        if (firstReading == null) firstReading = nowMillis
         this.bpm = bpm
         lastReading = nowMillis
     }
 
-    fun unchangedMillis(nowMillis: Long): Long = nowMillis - (lastChange ?: startMillis)
+    fun unchangedMillis(nowMillis: Long): Long = nowMillis - (lastChange ?: firstReading ?: startMillis)
 
     fun currentBpm(nowMillis: Long): Int? {
         val changed = lastChange ?: return null
