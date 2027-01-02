@@ -27,8 +27,7 @@ class BandScanner(
         }
 
         override fun onScanFailed(errorCode: Int) {
-            Log.w(TAG, "Bluetooth scan failed with code $errorCode")
-            onProblem("Bluetooth scan failed with code $errorCode")
+            report("Bluetooth scan failed with code $errorCode")
         }
     }
 
@@ -42,9 +41,13 @@ class BandScanner(
             available.startScan(listOf(anyHuamiData), settings, callback)
             scanner = available
         } catch (e: SecurityException) {
-            Log.w(TAG, "No permission to scan for the band", e)
-            onProblem("No permission to scan for the band")
+            report("No permission to scan for the band", e)
         }
+    }
+
+    private fun report(problem: String, cause: Exception? = null) {
+        Log.w(TAG, problem, cause)
+        onProblem(problem)
     }
 
     fun stop() {

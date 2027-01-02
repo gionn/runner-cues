@@ -4,8 +4,7 @@ import android.content.Context
 import android.util.Log
 import java.io.File
 import java.io.IOException
-import java.time.Instant
-import java.time.ZoneId
+import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -35,7 +34,7 @@ class SessionLog(context: Context) {
 
         fun directory(context: Context): File? = context.getExternalFilesDir("heart-rate-logs")
 
-        private fun now(pattern: String): String = DateTimeFormatter.ofPattern(pattern, Locale.ROOT)
-            .format(Instant.ofEpochMilli(System.currentTimeMillis()).atZone(ZoneId.systemDefault()))
+        private fun now(pattern: String): String =
+            LocalDateTime.now().format(DateTimeFormatter.ofPattern(pattern, Locale.ROOT))
     }
 }
