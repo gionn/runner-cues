@@ -132,6 +132,15 @@ class HeartRateAppTest {
     }
 
     @Test
+    fun `sessions started within the same second have separate logs`() {
+        repeat(3) {
+            SessionLog(app)
+            Thread.sleep(5)
+        }
+        assertEquals(3, logs().size)
+    }
+
+    @Test
     fun `another runner's band is ignored`() {
         startMonitoring()
         repeat(20) {

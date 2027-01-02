@@ -12,7 +12,7 @@ import java.util.Locale
 /** Records why the heart rate was lost, in one file per monitoring session. Never holds heart rates. */
 class SessionLog(context: Context) {
     // External storage, because adb cannot read the internal storage of a release build.
-    private val file = directory(context)?.let { File(it, "${now("yyyy-MM-dd_HH-mm-ss")}.log") }
+    private val file = directory(context)?.let { File(it, "${now("yyyy-MM-dd_HH-mm-ss-SSS")}.log") }
 
     init {
         write("Monitoring started")
