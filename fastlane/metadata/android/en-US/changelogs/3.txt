@@ -1,0 +1,4 @@
+- Fewer false warnings: the same heart rate can now repeat for 60 seconds before the app warns you, instead of 30.
+- Separate messages tell you whether the heart rate is stuck or the signal is lost.
+- The app says "Heart rate back" when readings return after a warning.
+- The last five heart rate sessions are logged on the phone, to help find out why a reading was lost. Heart rates are not logged.
