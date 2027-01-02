@@ -1,9 +1,11 @@
 package net.gionn.runnercues
 
+import net.gionn.runnercues.Cue.BACK
 import net.gionn.runnercues.Cue.LOST
 import net.gionn.runnercues.Cue.OK
 import net.gionn.runnercues.Cue.SLOW_DOWN
 import net.gionn.runnercues.Cue.SPEED_UP
+import net.gionn.runnercues.Cue.STUCK
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -37,7 +39,7 @@ class HeartRateCoachTest {
     @Test
     fun `missing readings are announced every thirty seconds until they return`() {
         assertEquals(listOf(30 to LOST, 60 to LOST, 90 to LOST), run(95, bpm = null))
-        assertEquals(emptyList<Any>(), run(20, 150))
+        assertEquals(listOf(96 to BACK), run(20, 150))
         assertEquals(1, run(35, bpm = null).count { it.second == LOST })
     }
 
@@ -45,7 +47,7 @@ class HeartRateCoachTest {
     fun `losing the signal while over the limit replaces the warning`() {
         run(15, 170)
         assertEquals(listOf(LOST, LOST), run(65, bpm = null).map { it.second })
-        assertEquals(listOf(91 to SLOW_DOWN), run(15, 170))
+        assertEquals(listOf(81 to BACK, 91 to SLOW_DOWN), run(15, 170))
     }
 
     @Test
@@ -57,19 +59,32 @@ class HeartRateCoachTest {
 
     @Test
     fun `an old value repeated from the start is never treated as a reading`() {
-        assertEquals(listOf(30 to LOST), run(35, 170, frozen = true))
+        assertEquals(listOf(60 to STUCK), run(65, 170, frozen = true))
         assertEquals(null, currentBpm())
         run(2, 150)
         assertEquals(150, currentBpm())
     }
 
     @Test
-    fun `a value that stops changing is lost after thirty seconds`() {
+    fun `time before the first reading does not count as repeating it`() {
+        run(55, bpm = null)
+        assertEquals(listOf(115 to STUCK), run(65, 150, frozen = true))
+    }
+
+    @Test
+    fun `a value that stops changing is stuck after sixty seconds`() {
         run(10, 150)
-        assertEquals(emptyList<Any>(), run(29, 150, frozen = true))
+        assertEquals(emptyList<Any>(), run(59, 150, frozen = true))
         assertEquals(150, currentBpm())
-        assertEquals(listOf(40 to LOST, 70 to LOST), run(35, 150, frozen = true))
+        assertEquals(listOf(70 to STUCK, 100 to STUCK), run(35, 150, frozen = true))
         assertEquals(null, currentBpm())
+    }
+
+    @Test
+    fun `silence after a repeated value is lost thirty seconds after the last reading`() {
+        run(10, 150)
+        assertEquals(emptyList<Any>(), run(20, 150, frozen = true))
+        assertEquals(listOf(59 to LOST), run(35, bpm = null))
     }
 
     @Test

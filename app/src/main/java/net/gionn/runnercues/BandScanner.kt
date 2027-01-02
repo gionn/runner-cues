@@ -12,7 +12,11 @@ import android.util.Log
 
 /** Receives heart rates that Xiaomi/Huami bands broadcast without a connection. */
 @SuppressLint("MissingPermission") // A missing permission is caught in start().
-class BandScanner(context: Context, private val onReading: (address: String, bpm: Int?) -> Unit) {
+class BandScanner(
+    context: Context,
+    private val onProblem: (String) -> Unit = {},
+    private val onReading: (address: String, bpm: Int?) -> Unit,
+) {
     private val adapter = context.getSystemService(BluetoothManager::class.java)?.adapter
     private var scanner: BluetoothLeScanner? = null
 
@@ -24,12 +28,13 @@ class BandScanner(context: Context, private val onReading: (address: String, bpm
 
         override fun onScanFailed(errorCode: Int) {
             Log.w(TAG, "Bluetooth scan failed with code $errorCode")
+            onProblem("Bluetooth scan failed with code $errorCode")
         }
     }
 
     fun start() {
         // Null while Bluetooth is off.
-        val available = adapter?.bluetoothLeScanner ?: return
+        val available = adapter?.bluetoothLeScanner ?: return onProblem("Bluetooth is off")
         // Android pauses scans without a filter when the screen is off.
         val anyHuamiData = ScanFilter.Builder().setManufacturerData(HUAMI, byteArrayOf(0), byteArrayOf(0)).build()
         val settings = ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build()
@@ -38,6 +43,7 @@ class BandScanner(context: Context, private val onReading: (address: String, bpm
             scanner = available
         } catch (e: SecurityException) {
             Log.w(TAG, "No permission to scan for the band", e)
+            onProblem("No permission to scan for the band")
         }
     }
 

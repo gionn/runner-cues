@@ -24,6 +24,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import java.io.File
 import java.time.Duration
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -75,7 +76,68 @@ class HeartRateAppTest {
         broadcast(seconds = 35, heartRate = 0)
         broadcast(seconds = 30, heartRate = 255)
         assertEquals(null, RunService.heartRate)
-        assertEquals(listOf("Heart rate lost", "Heart rate lost"), spoken())
+        assertEquals(listOf("Heart rate signal lost", "Heart rate signal lost"), spoken())
+    }
+
+    @Test
+    fun `a stuck value is spoken with its duration, and so is its return`() {
+        startMonitoring()
+        broadcast(seconds = 5, heartRate = 140)
+        repeat(95) {
+            advertise(140, BAND)
+            idle(seconds = 1)
+        }
+        assertEquals(
+            listOf("Heart rate stuck for more than 60 seconds", "Heart rate stuck for more than 90 seconds"),
+            spoken(),
+        )
+        broadcast(seconds = 5, heartRate = 150)
+        assertEquals(listOf("Heart rate back"), spoken().drop(2))
+    }
+
+    @Test
+    fun `the log tells a repeated value, silence and unusable readings apart`() {
+        startMonitoring()
+        broadcast(seconds = 5, heartRate = 140)
+        repeat(65) {
+            advertise(140, BAND)
+            idle(seconds = 1)
+        }
+        broadcast(seconds = 5, heartRate = 150)
+        idle(seconds = 35)
+        broadcast(seconds = 5, heartRate = 155)
+        broadcast(seconds = 35, heartRate = 255)
+
+        val events = logs().single().readLines().map { it.substringAfter(' ') }
+        assertEquals(
+            listOf(
+                "Lost: last broadcast 1 s ago, last reading 1 s ago, last change 60 s ago",
+                "Lost: last broadcast 30 s ago, last reading 30 s ago, last change 30 s ago",
+                "Lost: last broadcast 1 s ago, last reading 30 s ago, last change 30 s ago",
+            ),
+            events.filter { it.startsWith("Lost") },
+        )
+        assertEquals(
+            listOf("Back: 66 s since the previous change", "Back: 36 s since the previous change"),
+            events.filter { it.startsWith("Back") },
+        )
+    }
+
+    @Test
+    fun `each session has its own log and only the last five are kept`() {
+        val first = newSessionLog()
+        val later = List(5) { newSessionLog() }
+        assertEquals(later, logs())
+        assertTrue(first !in logs())
+    }
+
+    @Test
+    fun `sessions started within the same second have separate logs`() {
+        repeat(3) {
+            SessionLog(app)
+            Thread.sleep(5)
+        }
+        assertEquals(3, logs().size)
     }
 
     @Test
@@ -311,6 +373,16 @@ class HeartRateAppTest {
         ShadowTextToSpeech.getLastTextToSpeechInstance()?.let {
             shadowOf(it).onInitListener.onInit(TextToSpeech.SUCCESS)
         }
+    }
+
+    private fun logs() = SessionLog.directory(app)?.listFiles().orEmpty().sorted()
+
+    private fun newSessionLog(): File {
+        startMonitoring()
+        idle(seconds = 2)
+        run.destroy()
+        assertTrue("no log was written", logs().isNotEmpty())
+        return logs().last()
     }
 
     private fun broadcast(seconds: Int, heartRate: Int, address: String = BAND) = repeat(seconds) {
