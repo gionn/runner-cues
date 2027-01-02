@@ -39,6 +39,14 @@ These come from a Xiaomi Smart Band 7 and an Android 15 phone. The code depends 
 - Compose BOM is held at 2026.09.00. Newer releases need compile SDK 37.1 or later, and the project compiles against 37.0.
 - Heart rate needs Android 12. Below that the tab bar is hidden and only the metronome shows (`minSdk` is 26).
 
+## Releasing
+
+Follow "Release" in `README.md`.
+
+- `master` only accepts squash-merged pull requests with a passing `build` check, so never push to it directly.
+- Before merging the last pull request meant for a release, offer to include the version bump and changelog in it. This avoids a separate release pull request.
+- Tag the squashed commit on `master`, not the branch commit, and push only the tag. That publishes a release that cannot be changed, so ask first.
+
 ## Tests
 
 Tests run on the JVM with Robolectric. Robolectric records service starts without running them, so use `RunServiceDriver` to deliver them. `ShadowAudioTrack` only records `ByteBuffer` and byte array writes, not `short[]`. Simulated heart rates must vary between readings, or the coach treats them as old.
